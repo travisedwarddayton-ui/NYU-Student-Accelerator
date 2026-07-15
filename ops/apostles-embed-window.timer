@@ -1,0 +1,9 @@
+[Unit]
+Description=Nightly Apostles embed window at 04:30 (before the 05:00 falkordb snapshot)
+
+[Timer]
+OnCalendar=*-*-* 04:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

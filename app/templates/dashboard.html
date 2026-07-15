@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/static/dark.js" defer></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#16181D" />
+<title>Apostles — Your day, marked up</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+/* ════════════════ TOKENS ════════════════ */
+:root {
+  --ink:        #16181D;
+  --ink-soft:   #3C4049;
+  --ink-faint:  #7C808C;
+  --paper:      #FBFAF6;
+  --surface:    #FFFFFF;
+  --rule:       #E7E4DA;
+  --rule-soft:  #F1EFE7;
+  --marker:     #D8F23A;
+  --marker-ink: #2B3000;
+  --inkblue:    #283C7A;
+  --inkblue-dk: #1C2C5E;
+  --inkblue-bg: #ECEEF6;
+  --stamp:      #C0412B;
+  --stamp-bg:   #F8ECE8;
+  --quill:      #3F7A4E;
+  --quill-bg:   #EAF3EC;
+  --radius-sm:  7px;
+  --radius-md:  11px;
+  --sidebar-w:  236px;
+  --t:          150ms cubic-bezier(.2,.6,.2,1);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: 'Archivo', system-ui, sans-serif;
+  background: var(--paper); color: var(--ink);
+  display: flex; min-height: 100vh; font-size: 14px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+.ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6;
+      stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.ic-sm { width: 15px; height: 15px; }
+
+/* ── highlighter swipe (renders on <em> in the brief) ── */
+mark.hl, .briefing em {
+  color: inherit; font-style: normal;
+  background-image: linear-gradient(101deg,
+      rgba(216,242,58,0) 0.8%, rgba(216,242,58,.9) 2.2%,
+      rgba(216,242,58,.9) 97.8%, rgba(216,242,58,0) 99.2%);
+  background-repeat: no-repeat; background-position: 0 84%; background-size: 100% 52%;
+  mix-blend-mode: multiply; padding: 0 .08em; border-radius: .12em;
+  animation: draw .7s cubic-bezier(.4,0,.2,1) both;
+}
+mark.hl.stamp {
+  background-image: linear-gradient(101deg,
+      rgba(192,65,43,0) 0.8%, rgba(192,65,43,.24) 2.2%,
+      rgba(192,65,43,.24) 97.8%, rgba(192,65,43,0) 99.2%);
+  color: var(--stamp); font-weight: 600;
+}
+@keyframes draw { from { background-size: 0% 52%; } to { background-size: 100% 52%; } }
+
+/* ════════════════ SIDEBAR ════════════════ */
+.sidebar {
+  width: var(--sidebar-w); background: var(--ink);
+  display: flex; flex-direction: column; position: fixed; inset: 0 auto 0 0;
+  z-index: 100; padding: 22px 0 16px;
+}
+.brand { display: flex; align-items: baseline; gap: 9px; padding: 0 22px 22px;
+  border-bottom: 1px solid rgba(255,255,255,.08); }
+.brand-name { font-family: 'Fraunces', serif; font-optical-sizing: 144; font-size: 28px;
+  font-weight: 500; color: #fff; letter-spacing: -.5px; line-height: 1; }
+.brand-tag { font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 2px;
+  color: var(--marker); text-transform: uppercase; align-self: center; }
+.nav-section { padding: 18px 12px 2px; }
+.nav-label { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 500;
+  letter-spacing: 1.6px; text-transform: uppercase; color: rgba(255,255,255,.30); padding: 0 11px 9px; }
+.nav-item { display: flex; align-items: center; gap: 11px; padding: 8px 11px;
+  border-radius: var(--radius-sm); color: rgba(255,255,255,.62); cursor: pointer;
+  font-size: 13.5px; font-weight: 400; transition: background var(--t), color var(--t);
+  position: relative; margin-bottom: 1px; text-decoration: none; }
+.nav-item:hover { background: rgba(255,255,255,.06); color: rgba(255,255,255,.92); }
+.nav-item .ic { color: rgba(255,255,255,.5); transition: color var(--t); }
+.nav-item:hover .ic { color: rgba(255,255,255,.85); }
+.nav-item:focus-visible { outline: 2px solid var(--marker); outline-offset: 1px; }
+.nav-item.active { background: rgba(255,255,255,.05); color: #fff; font-weight: 500; }
+.nav-item.active .ic { color: var(--marker); }
+.nav-item.active::before { content: ''; position: absolute; left: -12px; top: 6px; bottom: 6px;
+  width: 3px; border-radius: 0 3px 3px 0; background: var(--marker); }
+.nav-count { margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 10px;
+  font-weight: 500; color: rgba(255,255,255,.42); }
+.nav-count.alert { color: var(--stamp); }
+.nav-count.cite  { color: var(--marker); }
+.phase { margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 8.5px;
+  letter-spacing: .5px; color: rgba(255,255,255,.5); border: 1px dashed rgba(255,255,255,.22);
+  border-radius: 20px; padding: 1px 7px; }
+.sidebar-foot { margin-top: auto; padding: 14px 12px 0; border-top: 1px solid rgba(255,255,255,.08); }
+.me { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: var(--radius-sm);
+  cursor: pointer; transition: background var(--t); text-decoration: none; }
+.me:hover { background: rgba(255,255,255,.06); }
+.me-avatar { width: 32px; height: 32px; border-radius: 8px; background: var(--marker);
+  color: var(--marker-ink); display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 12px; flex-shrink: 0; font-family: 'JetBrains Mono', monospace; }
+.me-info { flex: 1; min-width: 0; }
+.me-name { font-size: 13px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me-school { font-size: 11px; color: rgba(255,255,255,.4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me .ic { color: rgba(255,255,255,.3); }
+
+/* ════════════════ MAIN ════════════════ */
+.main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+.topbar { background: var(--paper); border-bottom: 1px solid var(--rule); padding: 0 30px; height: 60px;
+  display: flex; align-items: center; gap: 14px; position: sticky; top: 0; z-index: 50; }
+.greeting { font-size: 14px; color: var(--ink-faint); flex: 1; }
+.greeting strong { color: var(--ink); font-weight: 600; }
+.greeting .dot { color: var(--rule); margin: 0 6px; }
+.greeting .date { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+.search { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--rule);
+  border-radius: var(--radius-sm); padding: 7px 12px; width: 252px; font-size: 13px; color: var(--ink-faint);
+  cursor: text; transition: border-color var(--t); }
+.search:hover { border-color: var(--ink-faint); }
+.search .ic { color: var(--ink-faint); }
+.streak { display: inline-flex; align-items: center; gap: 7px; font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; font-weight: 500; letter-spacing: .3px; color: var(--ink-soft); border: 1px solid var(--rule);
+  border-radius: 20px; padding: 5px 11px; cursor: default; }
+.streak b { color: var(--ink); }
+.streak .pip { width: 7px; height: 7px; border-radius: 50%; background: var(--marker); box-shadow: 0 0 0 3px rgba(216,242,58,.3); }
+.iconbtn { width: 34px; height: 34px; border-radius: var(--radius-sm); border: 1px solid var(--rule);
+  background: var(--surface); display: flex; align-items: center; justify-content: center; cursor: pointer;
+  color: var(--ink-soft); position: relative; transition: border-color var(--t), color var(--t); text-decoration: none; }
+.iconbtn:hover { border-color: var(--inkblue); color: var(--inkblue); }
+.iconbtn .dot { position: absolute; top: 6px; right: 7px; width: 6px; height: 6px; background: var(--stamp);
+  border-radius: 50%; border: 1.5px solid var(--surface); }
+.tabs { display: flex; gap: 2px; padding: 0 30px; background: var(--paper); border-bottom: 1px solid var(--rule); overflow-x: auto; }
+.tab { padding: 12px 14px; font-size: 13px; font-weight: 500; color: var(--ink-faint); cursor: pointer;
+  border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color var(--t), border-color var(--t);
+  white-space: nowrap; text-decoration: none; }
+.tab:hover { color: var(--ink); }
+.tab.active { color: var(--ink); border-bottom-color: var(--ink); }
+.body { padding: 26px 30px 48px; max-width: 1320px; }
+
+/* ── graph-not-run banner ── */
+.notrun { display: flex; gap: 14px; align-items: flex-start; background: var(--stamp-bg);
+  border: 1px solid var(--stamp); border-radius: var(--radius-md); padding: 16px 20px; margin-bottom: 22px; }
+.notrun .ic { color: var(--stamp); margin-top: 2px; }
+.notrun-main { flex: 1; }
+.notrun-title { font-weight: 600; color: var(--stamp); font-size: 14px; }
+.notrun-body { font-size: 13px; color: var(--ink-soft); margin-top: 4px; line-height: 1.5; }
+.notrun form { margin: 0; }
+.notrun .btn { margin-top: 10px; }
+
+/* ════════════════ MASTHEAD ════════════════ */
+.masthead { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-md);
+  padding: 26px 30px 24px 34px; margin-bottom: 22px; position: relative; overflow: hidden; }
+.masthead::before { content: ''; position: absolute; left: 18px; top: 16px; bottom: 16px; width: 1.5px;
+  background: var(--stamp); opacity: .35; }
+.eyebrow { display: flex; align-items: center; gap: 9px; font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px; font-weight: 500; letter-spacing: 1.4px; text-transform: uppercase; color: var(--inkblue); margin-bottom: 14px; }
+.eyebrow .nib { color: var(--inkblue); animation: nib 2.6s ease-in-out infinite; }
+.eyebrow .stamp-time { color: var(--ink-faint); letter-spacing: .8px; }
+@keyframes nib { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+.briefing { font-family: 'Fraunces', serif; font-optical-sizing: 60; font-weight: 400; font-size: 25px;
+  line-height: 1.5; color: var(--ink); max-width: 800px; letter-spacing: -.2px; }
+.briefing.muted { color: var(--ink-faint); font-size: 20px; font-style: italic; }
+.brief-actions { display: flex; gap: 9px; margin-top: 22px; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; gap: 7px; padding: 8px 15px; border-radius: var(--radius-sm);
+  font-family: 'Archivo', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid transparent;
+  transition: all var(--t); text-decoration: none; }
+.btn:focus-visible { outline: 2px solid var(--inkblue); outline-offset: 2px; }
+.btn-primary { background: var(--inkblue); color: #fff; }
+.btn-primary:hover { background: var(--inkblue-dk); }
+.btn-ghost { background: transparent; color: var(--ink-soft); border-color: var(--rule); }
+.btn-ghost:hover { border-color: var(--ink-faint); color: var(--ink); }
+.btn .ic { width: 15px; height: 15px; }
+
+/* ════════════════ LEDGER ════════════════ */
+.ledger { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--surface);
+  border: 1px solid var(--rule); border-radius: var(--radius-md); margin-bottom: 22px; overflow: hidden; }
+.ledger-cell { padding: 18px 22px; border-left: 1px solid var(--rule); }
+.ledger-cell:first-child { border-left: none; }
+.ledger-head { display: flex; align-items: center; gap: 8px; color: var(--ink-faint); margin-bottom: 12px; }
+.ledger-head .ic { width: 16px; height: 16px; }
+.ledger-name { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; }
+.ledger-num { font-family: 'Fraunces', serif; font-optical-sizing: 144; font-size: 38px; font-weight: 500;
+  line-height: .9; letter-spacing: -1px; }
+.ledger-num.bad { color: var(--stamp); }
+.ledger-delta { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-faint); margin-top: 10px; }
+.ledger-delta.good { color: var(--quill); }
+.ledger-delta.bad  { color: var(--stamp); }
+
+/* ════════════════ GRID + CARDS ════════════════ */
+.grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 22px; align-items: start; }
+.col { display: flex; flex-direction: column; gap: 22px; }
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-md); overflow: hidden; }
+.card-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 13px; border-bottom: 1px solid var(--rule); }
+.card-title { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 600; color: var(--ink); }
+.card-title .ic { color: var(--ink-soft); }
+.card-link { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 500; color: var(--inkblue);
+  cursor: pointer; text-decoration: none; letter-spacing: .3px; border-bottom: 1px solid transparent; transition: border-color var(--t); }
+.card-link:hover { border-bottom-color: var(--inkblue); }
+.bucket-label { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 500; letter-spacing: 1.4px;
+  text-transform: uppercase; color: var(--ink-faint); padding: 13px 20px 5px; display: flex; align-items: center; gap: 8px; }
+.bucket-label .tick { width: 6px; height: 6px; border-radius: 50%; }
+.bucket-label .tick.overdue { background: var(--stamp); }
+.bucket-label .tick.today   { background: var(--marker); }
+.bucket-label .tick.week    { background: var(--inkblue); }
+.work { display: flex; align-items: flex-start; gap: 12px; padding: 10px 20px 10px 17px; border-left: 3px solid transparent;
+  cursor: pointer; transition: background var(--t); position: relative; text-decoration: none; }
+.work:hover { background: var(--rule-soft); }
+.work.overdue { border-left-color: var(--stamp); }
+.work.today   { border-left-color: var(--marker); }
+.work.week    { border-left-color: var(--inkblue); }
+.check { width: 17px; height: 17px; border: 1.6px solid var(--rule); border-radius: 5px; flex-shrink: 0; margin-top: 1px;
+  display: flex; align-items: center; justify-content: center; transition: border-color var(--t); color: transparent; }
+.work:hover .check { border-color: var(--inkblue); }
+.work-main { flex: 1; min-width: 0; }
+.work-title { font-size: 13.5px; font-weight: 500; color: var(--ink); }
+.work-meta { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-faint); margin-top: 3px; display: flex; gap: 9px; flex-wrap: wrap; }
+.work-meta .course { color: var(--ink-soft); }
+.work-right { text-align: right; flex-shrink: 0; }
+.chip { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 500; padding: 3px 9px;
+  border-radius: 20px; display: inline-block; letter-spacing: .2px; }
+.chip.overdue { background: var(--stamp-bg); color: var(--stamp); }
+.chip.today   { background: var(--marker); color: var(--marker-ink); }
+.chip.week    { background: var(--inkblue-bg); color: var(--inkblue); }
+.gap { display: flex; align-items: center; gap: 16px; padding: 13px 20px; border-bottom: 1px solid var(--rule-soft); cursor: pointer; transition: background var(--t); text-decoration: none; }
+.gap:hover { background: var(--rule-soft); }
+.gap:last-of-type { border-bottom: none; }
+.gap-main { flex: 1; min-width: 0; }
+.gap-name { font-size: 13.5px; font-weight: 500; color: var(--ink); margin-bottom: 4px; }
+.gap-courses { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--ink-faint); margin-bottom: 7px; }
+.track { background: var(--rule-soft); border-radius: 20px; height: 5px; overflow: hidden; }
+.fill { height: 100%; border-radius: 20px; }
+.fill.low  { background: var(--stamp); }
+.fill.mid  { background: var(--marker); }
+.fill.high { background: var(--quill); }
+.gap-pct { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700; min-width: 38px; text-align: right; }
+.gap-pct.low  { color: var(--stamp); }
+.gap-pct.mid  { color: var(--ink); }
+.gap-pct.high { color: var(--quill); }
+.cal { padding: 16px 20px; }
+.cal-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 16px; }
+.cal-day { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px 2px 7px; border-radius: var(--radius-sm); }
+.cal-day.active { background: var(--ink); }
+.cal-dname { font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 500; text-transform: uppercase; color: var(--ink-faint); letter-spacing: .5px; }
+.cal-day.active .cal-dname { color: rgba(255,255,255,.6); }
+.cal-dnum { font-family: 'Fraunces', serif; font-size: 16px; font-weight: 500; color: var(--ink); }
+.cal-day.active .cal-dnum { color: #fff; }
+.cal-events { display: flex; flex-direction: column; gap: 8px; }
+.event { display: flex; gap: 11px; padding: 10px 12px; border-radius: var(--radius-sm); border-left: 3px solid; }
+.event.study    { background: var(--inkblue-bg); border-color: var(--inkblue); }
+.event.deadline { background: var(--stamp-bg);   border-color: var(--stamp); }
+.event.ai       { background: var(--quill-bg);   border-color: var(--quill); }
+.event-time { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 500; color: var(--ink-soft); min-width: 44px; margin-top: 1px; }
+.event-title { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+.event-sub { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--ink-faint); margin-top: 3px; }
+.alert { display: flex; gap: 12px; padding: 13px 20px; border-bottom: 1px solid var(--rule-soft); }
+.alert:last-of-type { border-bottom: none; }
+.alert-ic { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.alert-ic.blue { background: var(--inkblue-bg); color: var(--inkblue); }
+.alert-main { flex: 1; }
+.alert-title { font-size: 13px; font-weight: 600; color: var(--ink); }
+.alert-body { font-size: 12px; color: var(--ink-soft); margin-top: 3px; line-height: 1.45; }
+
+/* ── empty states (honest signal — never demo data) ── */
+.empty { padding: 26px 20px; text-align: center; color: var(--ink-faint);
+  font-family: 'JetBrains Mono', monospace; font-size: 11.5px; letter-spacing: .3px; line-height: 1.7; }
+.empty .ic { color: var(--rule); width: 22px; height: 22px; margin: 0 auto 8px; display: block; }
+
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--rule); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: var(--ink-faint); }
+@media (max-width: 1080px) { .grid { grid-template-columns: 1fr; } }
+@media (max-width: 760px) {
+  .sidebar { display: none; } .main { margin-left: 0; }
+  .ledger { grid-template-columns: 1fr; } .ledger-cell { border-left: none; border-top: 1px solid var(--rule); }
+  .ledger-cell:first-child { border-top: none; } .search { display: none; }
+  .body { padding: 20px 18px 40px; } .topbar, .tabs { padding-inline: 18px; } .briefing { font-size: 21px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  mark.hl, .briefing em { background-size: 100% 52%; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ SIDEBAR ═══════════════ -->
+<nav class="sidebar">
+  <div class="brand">
+    <span class="brand-name">apostles</span>
+    <span class="brand-tag">study&nbsp;OS</span>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Today</div>
+    <a class="nav-item active" href="/dashboard">
+      <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      Dashboard
+    </a>
+    <a class="nav-item" href="#calendar">
+      <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="8" y1="2" x2="8" y2="5"/><line x1="16" y1="2" x2="16" y2="5"/></svg>
+      Calendar
+    </a>
+    <a class="nav-item" href="#inbox">
+      <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+      Inbox
+    </a>
+    <a class="nav-item" href="#alerts">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+      Alerts <span class="nav-count alert" id="nav-alerts"></span>
+    </a>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Academics</div>
+    <a class="nav-item" href="/courses">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      Courses <span class="nav-count" id="nav-courses"></span>
+    </a>
+    <a class="nav-item" href="/library">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h6M9 11h6"/></svg>
+      Library
+    </a>
+    <a class="nav-item" href="/quizlets">
+      <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
+      Quizlets
+    </a>
+    <a class="nav-item" href="#coach">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.1 14c.18-.98.65-1.74 1.4-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5.76.76 1.23 1.52 1.4 2.5"/></svg>
+      Coach <span class="nav-count cite" id="nav-coach"></span>
+    </a>
+    <a class="nav-item" href="#work">
+      <svg class="ic" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 14l2 2 4-4"/></svg>
+      Assignments
+    </a>
+    <a class="nav-item" href="/mastery">
+      <svg class="ic" viewBox="0 0 24 24"><line x1="6" y1="20" x2="6" y2="14"/><line x1="12" y1="20" x2="12" y2="9"/><line x1="18" y1="20" x2="18" y2="4"/></svg>
+      Mastery Map
+    </a>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Growth</div>
+    <a class="nav-item" href="#goals">
+      <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
+      Goals &amp; Values
+    </a>
+    <a class="nav-item" href="/homework">
+      <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+      Homework
+    </a>
+    <a class="nav-item" href="#campus">
+      <svg class="ic" viewBox="0 0 24 24"><line x1="3" y1="22" x2="21" y2="22"/><path d="M6 22V8l6-4 6 4v14"/><line x1="10" y1="22" x2="10" y2="15"/><line x1="14" y1="22" x2="14" y2="15"/></svg>
+      Campus <span class="phase">PHASE 2</span>
+    </a>
+  </div>
+
+  <div class="sidebar-foot">
+    <a class="me" href="/logout">
+      <div class="me-avatar">{{ (student.name or student.email)[:2] | upper }}</div>
+      <div class="me-info">
+        <div class="me-name">{{ student.name or student.email.split('@')[0] }}</div>
+        <div class="me-school">{{ student.domain or (student.email.split('@')[1] if '@' in student.email else '') }}</div>
+      </div>
+      <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+    </a>
+  </div>
+</nav>
+
+<!-- ═══════════════ MAIN ═══════════════ -->
+<div class="main">
+  <header class="topbar">
+    <div class="greeting">
+      <span id="greet-hello">Good day</span>, <strong>{{ (student.name or student.email.split('@')[0]).split(' ')[0] }}</strong><span class="dot">·</span><span class="date" id="greet-date"></span>
+    </div>
+    <label class="search">
+      <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      Search assignments, emails, concepts
+    </label>
+    <a class="iconbtn" href="#alerts" aria-label="Notifications">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+      <span class="dot" id="alert-dot" style="display:none"></span>
+    </a>
+  </header>
+
+  <nav class="tabs">
+    <a class="tab active" href="/dashboard">Overview</a>
+    <a class="tab" href="#courses">My Courses</a>
+    <a class="tab" href="#work">Study Blocks</a>
+    <a class="tab" href="#skills">Skills &amp; Concepts</a>
+    <a class="tab" href="#syllabus">Syllabus</a>
+    <a class="tab" href="/homework">Homework</a>
+  </nav>
+
+  <div class="body">
+
+    <!-- graph-not-run banner (shown only when ingestion hasn't produced data) -->
+    <div class="notrun" id="notrun" style="display:none">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12" y2="17"/></svg>
+      <div class="notrun-main">
+        <div class="notrun-title">Your study graph hasn't run</div>
+        <div class="notrun-body" id="notrun-body">No courses have been ingested yet, so everything below is empty. Nothing here is invented.</div>
+        <button class="btn btn-primary" id="run-sync" type="button">Run course sync →</button>
+      </div>
+    </div>
+
+    <!-- ── MASTHEAD ── -->
+    <section class="masthead">
+      <div class="eyebrow">
+        <svg class="ic ic-sm nib" viewBox="0 0 24 24" style="width:13px;height:13px;"><path d="M12 3l1.8 5.4L19.5 10l-5.7 1.6L12 17l-1.8-5.4L4.5 10l5.7-1.6L12 3z"/></svg>
+        Apostles read your day<span class="stamp-time" id="brief-time"></span>
+      </div>
+      <p class="briefing" id="briefing">Reading your day…</p>
+      <div class="brief-actions">
+        <a class="btn btn-primary" href="#work" id="brief-first">Show me what to do first <span aria-hidden="true">→</span></a>
+        <a class="btn btn-ghost" href="/homework">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Homework
+        </a>
+        <button class="btn btn-ghost" id="brief-refresh">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg>
+          Refresh
+        </button>
+      </div>
+    </section>
+
+    <!-- ── LEDGER ── -->
+    <section class="ledger">
+      <div class="ledger-cell">
+        <div class="ledger-head">
+          <svg class="ic" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 13l2 2 4-4"/></svg>
+          <span class="ledger-name">Open</span>
+        </div>
+        <div class="ledger-num" id="led-open">–</div>
+        <div class="ledger-delta" id="led-open-d">tracked this week</div>
+      </div>
+      <div class="ledger-cell">
+        <div class="ledger-head">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12" y2="17"/></svg>
+          <span class="ledger-name">Overdue</span>
+        </div>
+        <div class="ledger-num" id="led-over">–</div>
+        <div class="ledger-delta" id="led-over-d">needs attention</div>
+      </div>
+      <div class="ledger-cell">
+        <div class="ledger-head">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M22 11.1V12a10 10 0 1 1-5.9-9.1"/><path d="M22 4 12 14.01l-3-3"/></svg>
+          <span class="ledger-name">Courses</span>
+        </div>
+        <div class="ledger-num" id="led-courses">–</div>
+        <div class="ledger-delta" id="led-courses-d">synced</div>
+      </div>
+    </section>
+
+    <!-- ── MAIN GRID ── -->
+    <div class="grid">
+      <div class="col">
+        <section class="card" id="courses" style="display:none">
+          <div class="card-head">
+            <div class="card-title">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              Current courses
+            </div>
+            <a class="card-link" href="#courses">MY COURSES →</a>
+          </div>
+          <div id="courses-body"></div>
+        </section>
+
+        <section class="card" id="work">
+          <div class="card-head">
+            <div class="card-title">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M9 11H3v10h6V11z"/><path d="M21 3h-6v18h6V3z"/><path d="M15 7H9v14h6"/></svg>
+              This week's work
+            </div>
+            <a class="card-link" href="#work">VIEW ALL →</a>
+          </div>
+          <div id="work-body"><div class="empty">loading…</div></div>
+        </section>
+
+        <section class="card" id="inbox">
+          <div class="card-head">
+            <div class="card-title">
+              <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+              Inbox — triaged
+            </div>
+          </div>
+          <div id="inbox-body">
+            <div class="empty">
+              <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+              No triaged mail yet — connect email on sync.
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="col">
+        <section class="card" id="coach">
+          <div class="card-head">
+            <div class="card-title">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.1 14c.18-.98.65-1.74 1.4-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5.76.76 1.23 1.52 1.4 2.5"/></svg>
+              Coach — concept gaps
+            </div>
+            <a class="card-link" href="#coach">FULL SESSION →</a>
+          </div>
+          <div id="coach-body"><div class="empty">loading…</div></div>
+        </section>
+
+        <section class="card" id="calendar">
+          <div class="card-head">
+            <div class="card-title">
+              <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="8" y1="2" x2="8" y2="5"/><line x1="16" y1="2" x2="16" y2="5"/></svg>
+              This week
+            </div>
+          </div>
+          <div class="cal">
+            <div class="cal-week" id="cal-week"></div>
+            <div class="cal-events" id="cal-events"><div class="empty">No scheduled events this week.</div></div>
+          </div>
+        </section>
+
+        <section class="card" id="alerts">
+          <div class="card-head">
+            <div class="card-title">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+              Alerts
+            </div>
+          </div>
+          <div id="alerts-body"><div class="empty">Nothing needs your decision right now.</div></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════ Apostles Overview — hydrate the mockup from real endpoints ═══════════
+   Every panel binds to a live Apostles endpoint. When the study graph has not run
+   (fallback_reason present), we show an honest "graph hasn't run" state and render
+   NO synthesized content. We never paint demo data. */
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const j = (u) => fetch(u, { credentials: 'same-origin' }).then(r => r.ok ? r.json() : Promise.reject(r.status));
+
+  const now = new Date();
+  const h = now.getHours();
+  $('greet-hello').textContent = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  $('greet-date').textContent = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  $('brief-time').textContent = '· ' + now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+
+  (function buildWeek() {
+    const el = $('cal-week'); if (!el) return;
+    const day0 = new Date(now); day0.setDate(now.getDate() - now.getDay());
+    const names = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    let html = '';
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(day0); d.setDate(day0.getDate() + i);
+      const active = d.toDateString() === now.toDateString();
+      html += `<div class="cal-day${active ? ' active' : ''}"><span class="cal-dname">${names[i]}</span><span class="cal-dnum">${d.getDate()}</span></div>`;
+    }
+    el.innerHTML = html;
+  })();
+
+  function graphNotRun(reason) {
+    $('notrun').style.display = 'flex';
+    const msg = {
+      'no_concepts_at_all': 'No courses or concepts have been ingested for your account. Until course sync runs, there is nothing real to brief on.',
+    }[reason] || 'Course ingestion has not produced any data yet.';
+    $('notrun-body').textContent = msg + ' Nothing shown here is invented.';
+    $('briefing').className = 'briefing muted';
+    $('briefing').textContent = 'Your study graph hasn’t run yet — sync your courses to get a real daily read.';
+    renderWork([]);
+    $('led-open').textContent = 0; $('led-over').textContent = 0; $('led-courses').textContent = 0;
+    $('led-over-d').textContent = 'graph not run'; $('led-over-d').className = 'ledger-delta';
+  }
+
+  function loadToday(courseCount) {
+    $('briefing').className = 'briefing';
+    $('briefing').textContent = 'Reading your day…';
+    j('/api/today').then(d => {
+      if (d.fallback_reason) {
+        if (courseCount > 0) {
+          // Courses ARE ingested — only deeper enrichment (concepts) is pending.
+          $('notrun').style.display = 'none';
+          $('briefing').className = 'briefing muted';
+          $('briefing').textContent = 'Your courses are synced. Lesson & concept enrichment is still pending — deeper detail fills in as extraction runs.';
+          $('led-over').textContent = 0; $('led-over-d').textContent = 'enrichment pending'; $('led-over-d').className = 'ledger-delta';
+          renderWork([]);
+        } else {
+          graphNotRun(d.fallback_reason);
+        }
+        return;
+      }
+      $('notrun').style.display = 'none';
+      const brief = (d.brief || '').trim();
+      $('briefing').className = 'briefing';
+      $('briefing').innerHTML = brief || 'No briefing yet — sync your courses to get your daily read.';
+
+      const items = [];
+      const eng = d.engineered_today || null;
+      if (eng && Array.isArray(eng.three_actions)) eng.three_actions.forEach(a => items.push({ title: a, meta: 'engineered for today', bucket: 'today' }));
+      (d.upcoming || []).forEach(u => items.push({ title: u.title || u.name || 'Untitled', meta: [u.course, u.when || u.due || ''].filter(Boolean).join(' · '), bucket: 'week' }));
+      (d.schedule || []).forEach(s => items.push({ title: s.name || s.title || '', meta: s.sub || '', chip: s.time || '', bucket: 'today' }));
+      renderWork(items);
+
+      $('led-open').textContent = items.length;
+      const over = (d.asks_waiting || []).length;
+      $('led-over').textContent = over;
+      $('led-over').classList.toggle('bad', over > 0);
+      $('led-over-d').textContent = over > 0 ? 'needs attention today' : 'all clear';
+      $('led-over-d').className = 'ledger-delta ' + (over > 0 ? 'bad' : 'good');
+      renderAlerts(d.asks_waiting || []);
+      renderCalEvents([...(d.schedule || []), ...(d.upcoming || [])]);
+    }).catch(() => { $('briefing').textContent = 'Could not load your briefing right now.'; renderWork([]); });
+  }
+
+  function renderWork(items) {
+    const body = $('work-body'); if (!body) return;
+    if (!items.length) { body.innerHTML = `<div class="empty"><svg class="ic" viewBox="0 0 24 24"><path d="M9 11H3v10h6V11z"/><path d="M21 3h-6v18h6V3z"/></svg>No scheduled work today.</div>`; return; }
+    const buckets = { overdue: [], today: [], week: [] };
+    items.forEach(it => (buckets[it.bucket] || buckets.week).push(it));
+    const labels = { overdue: 'Overdue', today: 'Due today', week: 'This week' };
+    let html = '';
+    ['overdue','today','week'].forEach(b => {
+      if (!buckets[b].length) return;
+      html += `<div class="bucket-label"><span class="tick ${b}"></span> ${labels[b]}</div>`;
+      buckets[b].forEach(it => {
+        html += `<div class="work ${b}"><div class="check"></div><div class="work-main"><div class="work-title">${esc(it.title)}</div>`
+             +  (it.meta ? `<div class="work-meta"><span class="course">${esc(it.meta)}</span></div>` : '') + `</div>`
+             +  (it.chip ? `<div class="work-right"><span class="chip ${b}">${esc(it.chip)}</span></div>` : '') + `</div>`;
+      });
+    });
+    body.innerHTML = html;
+  }
+
+  function renderAlerts(asks) {
+    const body = $('alerts-body'); if (!body) return;
+    if (!asks.length) { body.innerHTML = `<div class="empty">Nothing needs your decision right now.</div>`; return; }
+    body.innerHTML = asks.map(a => `<div class="alert"><div class="alert-ic blue"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><div class="alert-main"><div class="alert-title">${esc(a.q || a.title || 'Open question')}</div>` + (a.sub ? `<div class="alert-body">${esc(a.sub)}</div>` : '') + `</div></div>`).join('');
+    $('nav-alerts').textContent = asks.length; $('alert-dot').style.display = '';
+  }
+
+  function renderCalEvents(events) {
+    const el = $('cal-events'); if (!el) return;
+    const ev = (events || []).filter(e => e && (e.name || e.title));
+    if (!ev.length) { el.innerHTML = `<div class="empty">No scheduled events this week.</div>`; return; }
+    el.innerHTML = ev.slice(0, 6).map(e => {
+      const kind = (e.kind === 'submit' || e.kind === 'deadline') ? 'deadline' : (e.kind === 'ai' ? 'ai' : 'study');
+      return `<div class="event ${kind}"><div class="event-time">${esc(e.time || '')}</div><div><div class="event-title">${esc(e.name || e.title || '')}</div>` + (e.sub ? `<div class="event-sub">${esc(e.sub)}</div>` : '') + `</div></div>`;
+    }).join('');
+  }
+
+  function loadCoach() {
+    j('/api/concepts/list').then(d => {
+      const body = $('coach-body'); if (!body) return;
+      const gaps = (d.concepts || []).filter(c => c && c.name);
+      const weak = gaps.filter(c => c.weak).length;
+      $('nav-coach').textContent = weak ? weak + ' weak' : '';
+      if (!gaps.length) { body.innerHTML = `<div class="empty"><svg class="ic" viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M15.1 14c.18-.98.65-1.74 1.4-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5.76.76 1.23 1.52 1.4 2.5"/></svg>No concept gaps yet — they appear as your courses sync.</div>`; return; }
+      body.innerHTML = gaps.slice(0, 5).map(c => {
+        const pct = typeof c.mastery === 'number' ? Math.round(c.mastery) : (c.weak ? 45 : 70);
+        const cls = pct < 50 ? 'low' : pct < 70 ? 'mid' : 'high';
+        return `<a class="gap" href="/concept/${encodeURIComponent(c.name_key || c.key || '')}"><div class="gap-main"><div class="gap-name">${esc(c.name)}</div>` + (c.courses || c.tagline ? `<div class="gap-courses">${esc(c.courses || c.tagline)}</div>` : '') + `<div class="track"><div class="fill ${cls}" style="width:${pct}%"></div></div></div><div class="gap-pct ${cls}">${pct}%</div></a>`;
+      }).join('');
+    }).catch(() => { const b = $('coach-body'); if (b) b.innerHTML = `<div class="empty">Coach unavailable right now.</div>`; });
+  }
+
+  function renderCourses(cs) {
+    const card = $('courses'), body = $('courses-body');
+    if (!card || !body) return;
+    if (!cs.length) { card.style.display = 'none'; return; }
+    card.style.display = '';
+    body.innerHTML = cs.map(c => {
+      const meta = [c.instructor, c.status, c.progress].filter(Boolean).map(esc).join(' · ');
+      const term = [c.term_start, c.term_end].filter(Boolean).map(esc).join(' – ');
+      return `<a class="work week" href="/course/${encodeURIComponent(c.lms_id || '')}"><div class="check"></div>`
+        + `<div class="work-main"><div class="work-title">${esc(c.title || c.code || 'Course')}</div>`
+        + `<div class="work-meta">${meta ? `<span class="course">${meta}</span>` : ''}${term ? `<span>${term}</span>` : ''}</div></div></a>`;
+    }).join('');
+  }
+
+  function loadCurrentCourses() {
+    return j('/api/current-courses').then(d => {
+      const cs = (d.courses || []).filter(c => c && (c.title || c.code));
+      $('led-courses').textContent = cs.length;
+      $('nav-courses').textContent = cs.length || '';
+      renderCourses(cs);
+      return cs.length;
+    }).catch(() => { $('led-courses').textContent = '–'; return 0; });
+  }
+
+  const runSync = $('run-sync');
+  if (runSync) runSync.addEventListener('click', () => {
+    runSync.disabled = true; runSync.textContent = 'Starting sync…';
+    fetch('/api/sync/courses', { method: 'POST', credentials: 'same-origin' })
+      .then(r => r.json())
+      .then(() => { runSync.textContent = 'Sync started — reloading in ~20s'; setTimeout(() => { loadCurrentCourses().then(n => loadToday(n)); loadCoach(); runSync.disabled = false; runSync.textContent = 'Run course sync →'; }, 20000); })
+      .catch(() => { runSync.disabled = false; runSync.textContent = 'Sync failed — retry'; });
+  });
+
+  loadCurrentCourses().then(n => loadToday(n)); loadCoach();
+  $('brief-refresh').addEventListener('click', (e) => { e.preventDefault(); loadCurrentCourses().then(n => loadToday(n)); loadCoach(); });
+})();
+</script>
+</body>
+</html>

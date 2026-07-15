@@ -1,0 +1,210 @@
+services:
+  leadboard:
+    build: .
+    command: uvicorn scripts.leadboard:app --host 0.0.0.0 --port 8030
+    ports:
+      - 8030:8030   # LAN/Tailscale only — NOT routed by the public tunnel
+    environment:
+      MONGO_URL: mongodb://mongodb:27017
+    depends_on:
+      - mongodb
+    restart: unless-stopped
+
+  web:
+    build: .
+    ports:
+    - 8080:8000  # host:container — vllm holds 8000 on this box
+    env_file: .env
+    depends_on:
+      redis:
+        condition: service_started
+      falkordb:
+        condition: service_healthy
+      mongodb: &id001
+        condition: service_healthy
+      kroki:
+        condition: service_started
+    restart: unless-stopped
+    environment:
+      # Self-hosted diagram renderer (C4-PlantUML → SVG); CPU-only, no GPU.
+      KROKI_URL: http://kroki:8000
+      FALKOR_HOST: falkordb
+      FALKOR_PORT: '6379'
+      FALKOR_PASSWORD: ''
+      FALKOR_DB_PREFIX: student_
+      MONGO_URI: mongodb://mongodb:27017
+      MONGO_DB: dio
+      MONGO_STUDENTS_COLLECTION: students
+      # ─── Local-only LLM (no Anthropic credits) ─────────────────────────
+      # Shim translates Anthropic /v1/messages → OpenAI-compatible → local
+      # vllm-coder serving qwen3-coder-30b on the host's :8000.
+      QWEN_URL: http://172.17.0.1:8000/v1
+      QWEN_MODEL: qwen3-30b
+      # Hard-clear so any code that bypasses the shim and tries
+      # api.anthropic.com fails fast instead of burning credits.
+      ANTHROPIC_API_KEY: ''
+  kroki:
+    # Local diagram renderer — PlantUML/C4 + Graphviz baked in. CPU-only (Java +
+    # dot layout); the GPU is never touched. Single container covers C4-PlantUML;
+    # companion containers (mermaid/bpmn/…) are NOT needed for our use.
+    image: yuzutech/kroki:latest
+    restart: unless-stopped
+    environment:
+      KROKI_MAX_URI_LENGTH: '32000'
+    expose:
+    - '8000'
+  worker:
+    build: .
+    command: python -m app.sync.worker
+    env_file: .env
+    depends_on:
+      redis:
+        condition: service_started
+      falkordb:
+        condition: service_healthy
+      mongodb: *id001
+    restart: unless-stopped
+    environment:
+      FALKOR_HOST: falkordb
+      FALKOR_PORT: '6379'
+      FALKOR_PASSWORD: ''
+      FALKOR_DB_PREFIX: student_
+      MONGO_URI: mongodb://mongodb:27017
+      MONGO_DB: dio
+      MONGO_STUDENTS_COLLECTION: students
+      # 172.18.0.1 is the pac-student-platform_default bridge gateway → host.
+      # The default bridge gateway (172.17.0.1) belongs to a different network
+      # and is unreachable from this compose project. If the bridge recreates
+      # with a new IP, this is the line to update.
+      QWEN_URL: http://172.18.0.1:8000/v1
+      QWEN_MODEL: qwen3-30b
+      ANTHROPIC_API_KEY: ''
+  agents:
+    build:
+      context: ./agents
+      dockerfile: Dockerfile
+    ports:
+    - 3100:3100
+    environment:
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-http://web:8000/anthropic-shim}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-local-llm}
+      USE_LOGIN_GRAPH: ${USE_LOGIN_GRAPH:-1}
+      FASTAPI_URL: http://web:8000
+      AGENT_PORT: '3100'
+      OPENCLAW_CDP_URL: http://chromium:9222
+      OPENCLAW_GATEWAY_URL: http://openclaw:18789
+      OPENCLAW_GATEWAY_TOKEN: ${OPENCLAW_GATEWAY_TOKEN:-pac-dev-openclaw-2026}
+      FALKOR_HOST: falkordb
+      FALKOR_PORT: '6379'
+      FALKOR_PASSWORD: ''
+      FALKOR_DB_PREFIX: student_
+      MONGO_URI: mongodb://mongodb:27017
+      MONGO_DB: dio
+      MONGO_STUDENTS_COLLECTION: students
+    depends_on:
+      openclaw:
+        condition: service_healthy
+      chromium:
+        condition: service_healthy
+      falkordb:
+        condition: service_healthy
+      mongodb: *id001
+    restart: unless-stopped
+  openclaw:
+    image: openclaw:local
+    container_name: pac-openclaw
+    user: node
+    working_dir: /app
+    entrypoint:
+    - /bin/sh
+    - -c
+    - 'node dist/index.js config set gateway.mode local --json >/dev/null 2>&1 ||
+      true
+
+      node dist/index.js config set gateway.bind lan --json >/dev/null 2>&1 || true
+
+      node dist/index.js config set gateway.port 18789 --json >/dev/null 2>&1 || true
+
+      exec node dist/index.js gateway --bind lan --port 18789 --allow-unconfigured
+
+      '
+    command: []
+    environment:
+      HOME: /home/node
+      TERM: xterm-256color
+      OPENCLAW_GATEWAY_TOKEN: ${OPENCLAW_GATEWAY_TOKEN:-pac-dev-openclaw-2026}
+    volumes:
+    - openclaw_state:/home/node/.openclaw
+    expose:
+    - '18789'
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - 'node -e "require(''http'').get(''http://127.0.0.1:18789/'', r => process.exit(r.statusCode
+        < 500 ? 0 : 1)).on(''error'', () => process.exit(1))"'
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+    restart: unless-stopped
+  chromium:
+    image: chromedp/headless-shell:latest
+    container_name: pac-chromium
+    command:
+    - --no-sandbox
+    - --disable-gpu
+    - --disable-dev-shm-usage
+    - --disable-extensions
+    - --disable-background-networking
+    expose:
+    - '9222'
+    shm_size: 2gb
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - bash -c 'exec 3<>/dev/tcp/127.0.0.1/9222' 2>/dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    ports:
+    - 6379:6379
+  falkordb:
+    image: falkordb/falkordb:latest
+    volumes:
+    # FalkorDB's redis writes to FALKORDB_DATA_PATH (/var/lib/falkordb/data),
+    # NOT /data — mounting at /data left dump.rdb in the container's writable
+    # layer, so recreating the container destroyed the graph (2026-07-12 OOM).
+    - falkordb-data:/var/lib/falkordb/data
+    healthcheck:
+      test:
+      - CMD
+      - redis-cli
+      - ping
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+  mongodb:
+    image: mongo:7
+    ports: []
+    volumes:
+    - mongodb-data:/data/db
+    healthcheck:
+      test:
+      - CMD
+      - mongosh
+      - --eval
+      - db.runCommand({ping:1})
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+volumes:
+  openclaw_state: null
+  falkordb-data: null
+  mongodb-data: null

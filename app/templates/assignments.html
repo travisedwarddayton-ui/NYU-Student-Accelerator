@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#FFFFFF" />
+<title>Assignments — Apostles</title>
+{% include "_theme.html" %}
+<style>
+  .page{padding:22px 28px 60px;max-width:1000px;margin:0 auto;width:100%}
+  .page-head{display:flex;align-items:baseline;gap:12px;margin-bottom:20px}
+  .page-head h1{font-size:26px;font-weight:700;color:#101010}
+  .page-head .count{font-size:13px;color:#8A8A8A}
+  .grp{background:#fff;border:1px solid #DFDFDF;border-radius:10px;overflow:hidden;margin-bottom:18px}
+  .grp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid #EDEDED;background:#FAFAFF}
+  .grp-head .ct{display:flex;align-items:center;gap:10px;min-width:0}
+  .grp-head .code{font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#3B29FF;background:#EDEBFF;padding:3px 9px;border-radius:6px;flex-shrink:0}
+  .grp-head .ctitle{font-size:15px;font-weight:700;color:#1B1B1B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .grp-head .n{font-size:12px;color:#9A9A9A;flex-shrink:0}
+  .grp-head a.viewc{font-size:12px;color:#3B29FF;font-weight:600;flex-shrink:0;white-space:nowrap}
+  .asg{display:flex;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid #F2F2F2;text-decoration:none;color:inherit;transition:background .12s}
+  .asg:last-child{border-bottom:none}
+  .asg:hover{background:#F6F5FF}
+  .asg-ic{width:34px;height:34px;border-radius:8px;background:#E7F7EE;color:#1A9E5C;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .asg-main{flex:1;min-width:0}
+  .asg-title{font-size:13.5px;font-weight:600;color:#1B1B1B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .asg-meta{font-size:11.5px;color:#8A8A8A;margin-top:3px;display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+  .badge{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:20px}
+  .badge.graded{background:#E6F6EC;color:#137A3B}
+  .badge.due{background:#FEF3C7;color:#92600A}
+  .badge.status{background:#EDEBFF;color:#3B29FF}
+  .asg-open{font-size:11px;font-weight:700;letter-spacing:.5px;color:#3B29FF;flex-shrink:0}
+  .empty{background:#fff;border:1px solid #DFDFDF;border-radius:10px;padding:42px 20px;text-align:center;color:#8A8A8A;font-size:13.5px;line-height:1.7}
+  @media(max-width:720px){
+    .page{padding:16px 16px 48px}
+    .grp-head a.viewc{display:none}
+    .asg-open{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="ap-shell">
+  {% include "_topnav.html" %}
+  <div class="page">
+    <div class="page-head">
+      <h1>Assignments</h1>
+      <span class="count">{{ total }} assignment{{ '' if total == 1 else 's' }} across {{ groups|length }} course{{ '' if groups|length == 1 else 's' }}</span>
+    </div>
+
+    {% if groups %}
+      {% for g in groups %}
+      <div class="grp">
+        <div class="grp-head">
+          <div class="ct">
+            {% if g.code %}<span class="code">{{ g.code }}</span>{% endif %}
+            <span class="ctitle">{{ g.title }}</span>
+            <span class="n">· {{ g.assignments|length }}</span>
+          </div>
+          {% if g.course_id %}<a class="viewc" href="/course/{{ g.course_id }}">Open course →</a>{% endif %}
+        </div>
+        {% for a in g.assignments %}
+        <a class="asg" href="/paper/{{ a.id }}" title="Open the writing workspace for this assignment">
+          <span class="asg-ic">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+          </span>
+          <span class="asg-main">
+            <span class="asg-title">{{ a.title }}</span>
+            <span class="asg-meta">
+              {% if a.due %}<span class="badge due">Due {{ a.due }}</span>{% endif %}
+              {% if a.graded %}<span class="badge graded">Graded{% if a.points %} · {{ a.score }}/{{ a.points }}{% endif %}</span>
+              {% elif a.status %}<span class="badge status">{{ a.status }}</span>{% endif %}
+              {% if a.points and not a.graded %}<span>{{ a.points }} pts</span>{% endif %}
+            </span>
+          </span>
+          <span class="asg-open">OPEN →</span>
+        </a>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty">No assignments found yet.<br>Sync your courses and check back.</div>
+    {% endif %}
+  </div>
+</div>
+</body>
+</html>

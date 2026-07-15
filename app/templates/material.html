@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+<title>{{ doc.name }} · Apostles</title>
+{% include "_theme.html" %}
+<style>
+  html,body{height:100%}
+  body{display:flex;flex-direction:column;overflow:hidden}
+  /* slim doc top bar (indigo system) */
+  .docbar{display:flex;align-items:center;gap:12px;padding:10px 20px;background:#fff;border-bottom:1px solid #E2E2E2;flex:0 0 auto}
+  .docbar .mk{display:flex;align-items:center;gap:8px}
+  .docbar .mk .nm{font-size:15px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#101010}
+  .docbar .docname{font-weight:600;font-size:15px;color:#1B1B1B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+  .docbar .crumb{font-size:12px;color:#8A8A8A}
+  .docbar .spacer{flex:1}
+  .chip{font-size:11px;font-weight:600;letter-spacing:.3px;padding:3px 9px;border-radius:20px}
+  .chip.semantic{background:#EDEBFF;color:#3B29FF}
+  .chip.lexical{background:#FEF3C7;color:#B45309}
+  .chip.dim{background:#EEE;color:#8A8A8A}
+  .docbar a.close{color:#5B5B5B;font-size:12.5px;border:1px solid #DFDFDF;padding:6px 11px;border-radius:6px}
+  .docbar a.close:hover{border-color:#3B29FF;color:#3B29FF}
+  .docbar a.close.dl{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+  /* split */
+  .split{flex:1;display:flex;min-height:0}
+  .pane{display:flex;flex-direction:column;min-height:0;min-width:0}
+  .left{flex:0 0 var(--left-w,42%);min-width:280px;background:#fff}
+  .right{flex:1 1 0;min-width:340px;background:#EDEDED}
+  /* drag-to-resize divider: shrink the chat to enlarge the document */
+  .gutter{flex:0 0 6px;align-self:stretch;cursor:col-resize;background:#DFDFDF;position:relative;transition:background .12s;touch-action:none}
+  .gutter::before{content:"";position:absolute;inset:0 -5px;z-index:2}
+  .gutter::after{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:2px;height:26px;border-radius:2px;background:#fff;opacity:.7}
+  .gutter:hover,.gutter.active{background:#3B29FF}
+  body.resizing{cursor:col-resize}
+  body.resizing,.split.resizing *{user-select:none}
+  .split.resizing .docwrap{pointer-events:none}
+  .pane-h{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:#8A8A8A;font-weight:600;padding:13px 18px 8px}
+  /* chat */
+  .msgs{flex:1;overflow-y:auto;padding:6px 18px 18px;display:flex;flex-direction:column;gap:14px}
+  .msg{max-width:92%}
+  .msg .who{font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:#9A9A9A;font-weight:600;margin-bottom:4px}
+  .msg.user{align-self:flex-end;text-align:right}
+  .msg.user .bubble{background:#3B29FF;color:#fff;border-radius:13px 13px 4px 13px;padding:9px 13px;display:inline-block;text-align:left}
+  .msg.bot .bubble{background:#F6F5FF;border:1px solid #E6E3FF;border-radius:13px 13px 13px 4px;padding:11px 14px;line-height:1.5}
+  .msg.bot .bubble p{margin:0 0 8px}.msg.bot .bubble p:last-child{margin:0}
+  .empty-hint{color:#8A8A8A;padding:18px 2px;line-height:1.6}
+  /* the paper's key points — clickable drill-ins */
+  .insights{padding:2px 18px 4px;display:flex;flex-direction:column;gap:7px;flex:0 0 auto}
+  .insights .ih{font-size:10px;letter-spacing:.9px;text-transform:uppercase;color:#9A9A9A;font-weight:700;margin:2px 0 1px;display:flex;align-items:center;gap:6px}
+  .insight{display:flex;gap:9px;align-items:flex-start;text-align:left;width:100%;background:#F6F5FF;border:1px solid #E6E3FF;
+    border-radius:10px;padding:9px 12px;font-family:inherit;font-size:12.5px;color:#2A2A2A;cursor:pointer;line-height:1.4;
+    transition:border-color .12s,background .12s;touch-action:manipulation;-webkit-tap-highlight-color:rgba(59,41,255,.12)}
+  /* hover-capable pointers only — on touch, iOS spends the first tap applying :hover,
+     forcing a second tap to actually click. Gate it so a tap goes straight to click. */
+  @media(hover:hover){ .insight:hover{border-color:#3B29FF;background:#EFEDFF} }
+  .insight:active{border-color:#3B29FF;background:#EFEDFF}
+  .insight .ic{color:#3B29FF;flex:0 0 auto;font-size:12px;margin-top:1px}
+  .insight .tx{flex:1;font-weight:600}
+  .insights.loading-ins .ih .dot{margin-left:2px}
+  /* follow-up points living inside the conversation thread (msgs supplies the side padding) */
+  .insights.insights-inline{padding:2px 0 0}
+  .notice{background:#FEF3C7;color:#92600A;border-radius:7px;padding:9px 12px;font-size:12.5px;line-height:1.5}
+  /* concept diagram (C4) */
+  .cdia{margin-top:11px}
+  .cdia .cdia-head{font-size:11.5px;color:#8A8A8A;padding:3px 0}
+  .cdia details{border:1px solid #E6E3FF;border-radius:9px;background:#FBFAFF;overflow:hidden}
+  .cdia summary{cursor:pointer;list-style:none;padding:8px 12px;font-size:12px;font-weight:700;color:#3B29FF}
+  .cdia summary::-webkit-details-marker{display:none}
+  .cdia summary:hover{background:#F3F1FF}
+  .cdia .cdia-body{padding:8px 12px 12px;text-align:center;background:#fff;border-top:1px solid #EDEBFF}
+  .cdia .cdia-body img{max-width:100%;height:auto;border-radius:6px}
+  .cdia .cdia-open{display:inline-block;margin-top:7px;font-size:11px;font-weight:600;color:#3B29FF}
+  .cdia .cdia-body img{cursor:zoom-in}
+  .cdia summary .cdia-fs{float:right;font-weight:600;color:#6D5BE0}
+  .cdia summary .cdia-fs:hover{color:#3B29FF}
+  .cdia-openbtn{display:flex;align-items:center;justify-content:space-between;width:100%;background:#FBFAFF;
+    border:1px solid #E6E3FF;border-radius:9px;padding:11px 13px;font:inherit;font-size:13px;font-weight:700;
+    color:#3B29FF;cursor:pointer}
+  .cdia-openbtn:hover{background:#F3F1FF}
+  /* always-open inline diagram (no click needed to see it) */
+  .cdia .cdia-cap{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;font-size:12px;
+    font-weight:700;color:#3B29FF;background:#FBFAFF;border:1px solid #E6E3FF;border-bottom:none;border-radius:9px 9px 0 0}
+  .cdia .cdia-cap .cdia-fs{border:none;background:none;font:inherit;font-size:11px;font-weight:600;color:#6D5BE0;cursor:pointer;padding:0}
+  .cdia .cdia-cap .cdia-fs:hover{color:#3B29FF}
+  .cdia .cdia-body{border:1px solid #E6E3FF;border-radius:0 0 9px 9px}
+  /* mobile serves a portrait (tall/narrow) variant that fits the screen width fully */
+  @media(max-width:820px){ .cdia .cdia-body img{max-width:100%;height:auto} }
+  .dlb{position:fixed;inset:0;z-index:9999;background:rgba(10,10,20,.9);display:flex;align-items:center;justify-content:center}
+  .dlb[hidden]{display:none}
+  .dlb-scroll{max-width:100vw;max-height:100vh;overflow:auto;display:flex;align-items:center;justify-content:center;padding:16px}
+  .dlb-img{max-width:96vw;max-height:92vh;object-fit:contain;background:#fff;border-radius:6px;cursor:zoom-in}
+  .dlb.zoom .dlb-scroll{align-items:flex-start;justify-content:flex-start}
+  .dlb.zoom .dlb-img{max-width:none;max-height:none;width:min(2400px,190vw);cursor:zoom-out}
+  .dlb-x{position:fixed;top:14px;right:16px;z-index:2;width:42px;height:42px;border-radius:50%;border:none;
+    background:rgba(255,255,255,.15);color:#fff;font-size:26px;line-height:1;cursor:pointer}
+  .dlb-x:hover{background:rgba(255,255,255,.28)}
+  .dlb-zoom{position:fixed;top:16px;left:16px;z-index:2;border:none;background:rgba(255,255,255,.15);color:#fff;
+    font-size:12.5px;font-weight:600;padding:9px 14px;border-radius:20px;cursor:pointer}
+  @media(max-width:820px){
+    .dlb-scroll{padding:0;align-items:flex-start}
+    .dlb-img{max-width:100vw;max-height:none;width:100vw;border-radius:0}
+    .dlb.zoom .dlb-img{width:200vw}
+  }
+  /* composer */
+  .deeprow{flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:9px 16px 0;cursor:pointer;color:#8A8A8A;font-size:12px;background:#fff}
+  .deeprow input{accent-color:#3B29FF;cursor:pointer}
+  .deeprow em{font-style:normal;color:#9A9A9A}
+  .composer{flex:0 0 auto;border-top:1px solid #EDEDED;padding:12px 14px;display:flex;gap:9px;background:#fff}
+  .composer textarea{flex:1;resize:none;border:1px solid #DFDFDF;border-radius:8px;padding:10px 12px;font-family:inherit;font-size:13.5px;color:#1B1B1B;background:#fff;max-height:120px;line-height:1.45}
+  .composer textarea:focus{outline:none;border-color:#3B29FF}
+  .send{background:#3B29FF;color:#fff;border:none;border-radius:8px;padding:0 18px;font-weight:600;cursor:pointer;font-size:13px}
+  .send:hover{background:#2A1BD6}.send:disabled{opacity:.5;cursor:default}
+  /* doc */
+  .docwrap{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+  .docwrap iframe{width:100%;height:100%;border:none;background:#fff}
+  .docscroll{height:100%;overflow-y:auto;padding:22px 22px 60px}
+  /* mobile PDF: Reader / Pages tabs */
+  .pdfmodebar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:#fff;border-bottom:1px solid #E2E2E2}
+  .pdfmodebar .seg{display:flex;background:#EFEFEF;border-radius:8px;padding:2px}
+  .pdfmodebar .seg button{border:none;background:none;padding:6px 16px;border-radius:6px;font-size:12.5px;font-weight:600;color:#5B5B5B;cursor:pointer;font-family:inherit}
+  .pdfmodebar .seg button.on{background:#fff;color:#3B29FF;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+  .pdfmodebar .fs{display:flex;gap:6px}
+  .pdfmodebar .fs button{border:1px solid #DFDFDF;background:#fff;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:700;color:#5B5B5B;cursor:pointer;font-family:inherit}
+  .pdfmodebar .fs button:active{border-color:#3B29FF;color:#3B29FF}
+  .pdfhold{flex:1;min-height:0;position:relative}
+  .pdfhold iframe{width:100%;height:100%;border:none;background:#EDEDED}
+  .docsheet{max-width:800px;margin:0 auto;background:#fff;border:1px solid #DFDFDF;border-radius:8px;
+    box-shadow:0 1px 3px rgba(0,0,0,.05);padding:52px 60px;
+    font-family:Georgia,'Times New Roman',serif;font-size:15.5px;line-height:1.72;color:#222}
+  .docsheet>*:first-child{margin-top:0}
+  .docsheet h1,.docsheet h2,.docsheet h3,.docsheet h4,.docsheet h5{font-family:system-ui,-apple-system,sans-serif;line-height:1.25;margin:1.5em 0 .5em;font-weight:700;color:#101010}
+  .docsheet h1{font-size:1.6em}.docsheet h2{font-size:1.32em}.docsheet h3{font-size:1.14em}.docsheet h4{font-size:1.02em}
+  .docsheet p{margin:0 0 .85em}
+  .docsheet ul,.docsheet ol{margin:0 0 .9em 1.5em}.docsheet li{margin:.22em 0}
+  .docsheet strong,.docsheet b{font-weight:700}.docsheet em,.docsheet i{font-style:italic}
+  .docsheet a{color:#3B29FF;text-decoration:underline}
+  .docsheet blockquote{margin:.9em 0;padding:.2em 0 .2em 16px;border-left:3px solid #3B29FF;color:#555}
+  .docsheet img{max-width:100%;height:auto;border-radius:6px;margin:.7em 0}
+  .docsheet hr{border:none;border-top:1px solid #E2E2E2;margin:1.6em 0}
+  /* footnotes lifted out of the body flow by the reader's PDF extraction */
+  .docsheet aside.fn{font-size:.8em;line-height:1.55;color:#5B5B5B;background:#FAFAFE;
+    border-left:3px solid #D9D6F2;border-radius:0 8px 8px 0;padding:7px 12px;margin:.55em 0}
+  .docsheet aside.fn+aside.fn{margin-top:-.2em}
+  .docsheet table{border-collapse:collapse;width:100%;margin:1.1em 0;font-size:.9em;line-height:1.5}
+  .docsheet th,.docsheet td{border:1px solid #E2E2E2;padding:7px 10px;text-align:left;vertical-align:top}
+  .docsheet th{background:#F4F4F4;font-weight:700}
+  .docsheet pre{font-family:ui-monospace,Menlo,monospace;font-size:13px;white-space:pre-wrap;word-wrap:break-word;line-height:1.6;color:#444;background:#F6F5FF;padding:16px;border-radius:8px;border:1px solid #E6E3FF}
+  .docsheet p.plain{white-space:pre-wrap}
+  /* bilingual reader: floating toggle + interleaved English under each original block */
+  .tr-chip{position:absolute;top:10px;right:16px;z-index:5;display:inline-flex;align-items:center;gap:7px;
+    border:1px solid #E6E3FF;background:#F6F5FF;color:#3B29FF;border-radius:999px;padding:6px 14px;
+    font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .tr-chip.on{background:#3B29FF;color:#fff;border-color:#3B29FF}
+  .docsheet .xen{display:none}
+  .docsheet.bilingual .xen{display:block;margin:0 0 .3em;padding:8px 12px;border-left:3px solid #3B29FF;
+    background:#F6F5FF;border-radius:0 8px 8px 0;font-family:system-ui,-apple-system,sans-serif;
+    font-size:.92em;line-height:1.6;color:#3A3A3A}
+  .docsheet.plain pre{font-family:Georgia,serif;font-size:15.5px;line-height:1.72;color:#222;background:none;border:none;padding:0}
+  .loading{color:#9A9A9A;font-size:12px;padding:24px 34px}
+  .wait{color:#8A8A8A;font-size:13px}.wait em{font-style:normal}
+  .dot{display:inline-block;animation:blink 1.2s infinite;color:#3B29FF}
+  .dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+  @keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:1}}
+  /* selection → right-click action menu */
+  .docsheet{user-select:text}
+  .selmenu{position:fixed;z-index:9999;background:#fff;border:1px solid #E2E2E2;border-radius:10px;
+    box-shadow:0 12px 34px rgba(0,0,0,.17);padding:5px;min-width:210px;display:flex;flex-direction:column}
+  .selmenu[hidden]{display:none}   /* beat the .selmenu display:flex so hidden truly hides */
+  .selmenu button{display:flex;align-items:center;gap:10px;background:none;border:none;font-family:inherit;
+    font-size:13px;color:#1B1B1B;text-align:left;padding:8px 11px;border-radius:7px;cursor:pointer;white-space:nowrap}
+  .selmenu button:hover{background:#F4F3FF;color:#3B29FF}
+  .selmenu .mi{width:16px;text-align:center;color:#3B29FF;font-size:13px;flex:0 0 auto}
+  .selmenu .sep{height:1px;background:#EEE;margin:4px 6px}
+  .selmenu .cap{font-size:10px;letter-spacing:.5px;text-transform:uppercase;color:#9A9A9A;padding:4px 11px 2px}
+  /* rich, colour-coded answer formatting (renders the LLM's markdown) */
+  .msg.bot .bubble .mdh{font-weight:800;color:#14142B;font-size:13.5px;margin:11px 0 6px;letter-spacing:.2px}
+  .msg.bot .bubble .mdh:first-child{margin-top:0}
+  .msg.bot .bubble .mdl{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:7px}
+  .msg.bot .bubble li.pt,.msg.bot .bubble .pt.card{position:relative;padding:8px 11px 8px 13px;
+    border-left:3px solid #C9C4F5;border-radius:8px;background:#FAFAFF;line-height:1.5}
+  .msg.bot .bubble .pt.card{margin:7px 0}
+  .msg.bot .bubble li.pt .num{display:inline-flex;min-width:18px;height:18px;align-items:center;justify-content:center;
+    font-size:11px;font-weight:800;border-radius:5px;margin-right:8px;color:#fff;vertical-align:1px}
+  .msg.bot .bubble strong{color:#3B29FF;font-weight:700}
+  .msg.bot .bubble code{background:#EEEBFF;color:#4B3BD6;padding:1px 5px;border-radius:4px;font-size:.9em}
+  .msg.bot .bubble em{font-style:italic}
+  /* cycling point colours — each point gets its own accent */
+  .bubble .pt.c0{border-color:#3B29FF;background:#F3F1FF}.bubble .pt.c0 .num{background:#3B29FF}.bubble .pt.c0 strong{color:#3B29FF}
+  .bubble .pt.c1{border-color:#B8860B;background:#FBF7EA}.bubble .pt.c1 .num{background:#B8860B}.bubble .pt.c1 strong{color:#8A6400}
+  .bubble .pt.c2{border-color:#0E8F6E;background:#EAFaF4}.bubble .pt.c2 .num{background:#0E8F6E}.bubble .pt.c2 strong{color:#0B7357}
+  .bubble .pt.c3{border-color:#C2410C;background:#FDF0E8}.bubble .pt.c3 .num{background:#C2410C}.bubble .pt.c3 strong{color:#9A3208}
+  .bubble .pt.c4{border-color:#8B2635;background:#FBEDEF}.bubble .pt.c4 .num{background:#8B2635}.bubble .pt.c4 strong{color:#7A1F2B}
+  .bubble .pt.c5{border-color:#6D28D9;background:#F3EDFE}.bubble .pt.c5 .num{background:#6D28D9}.bubble .pt.c5 strong{color:#5B21B6}
+  /* ── mobile drawer chrome (hidden on desktop) ── */
+  .drawer-handle{display:none;flex:0 0 auto;flex-direction:column;align-items:center;gap:6px;
+    padding:8px 16px 10px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+    background:#fff;border-radius:16px 16px 0 0}
+  .drawer-handle .grip{width:38px;height:4px;border-radius:2px;background:#D5D2E8}
+  .drawer-handle .dh-row{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#3B29FF}
+  .drawer-handle .chev{transition:transform .25s;color:#8A8A8A}
+  .left.open .drawer-handle .chev{transform:rotate(180deg)}
+  .drawer-backdrop{display:none;position:fixed;inset:0;z-index:39;background:rgba(16,16,16,.28);
+    opacity:0;pointer-events:none;transition:opacity .28s}
+  .drawer-backdrop.show{opacity:1;pointer-events:auto}
+  /* ── mobile: the document owns the screen; chat is a swipeable bottom drawer ── */
+  @media (max-width:820px){
+    .split{display:block;position:relative}
+    .gutter{display:none}
+    .right{position:absolute;inset:0;min-width:0;padding-bottom:56px}
+    .right .pane-h{display:none}
+    .left{position:fixed;left:0;right:0;bottom:0;z-index:40;min-width:0;
+      height:min(82dvh,640px);background:#fff;border-top:1px solid #DFDFDF;
+      border-radius:16px 16px 0 0;box-shadow:0 -10px 34px rgba(0,0,0,.16);
+      transform:translateY(calc(100% - 56px));
+      transition:transform .28s cubic-bezier(.4,0,.2,1);will-change:transform}
+    .left.open{transform:translateY(0)}
+    .left.dragging{transition:none}
+    .left .pane-h{display:none}
+    .drawer-handle{display:flex}
+    .drawer-backdrop{display:block}
+    .composer{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+    .docbar .docname{max-width:40vw}
+  }
+  @media (max-width:720px){
+    .docbar{flex-wrap:wrap;gap:8px 10px;padding:9px 14px}
+    .docbar .spacer{display:none;flex:0}
+    .docbar .crumb{display:none}
+    .docbar .mk .nm{display:none}
+    .docbar .docname{max-width:60vw;font-size:14px}
+    .docbar a.close{padding:6px 9px;font-size:12px}
+  }
+</style>
+</head>
+<body>
+  <div class="docbar">
+    <span class="mk">
+      {% if institution and institution.logo_url %}
+      <img class="brandlogo" src="{{ institution.logo_url }}" alt="{{ institution.name or 'School' }}" />
+      {% else %}
+      <svg width="22" height="22" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M8 10v12a12 12 0 0 0 24 0V10" stroke="#3B29FF" stroke-width="5" stroke-linecap="round"/><circle cx="20" cy="14" r="4" fill="#3B29FF"/></svg>
+      {% endif %}
+      <span class="nm">Apostles</span>
+    </span>
+    <span class="docname" id="docname">{{ doc.name }}</span>
+    <span class="crumb">· {{ doc.crumb if doc.crumb is defined else (doc.course_code or doc.course_title or '') }}</span>
+    <span class="spacer"></span>
+    <span class="chip dim" id="ground-chip">grounding</span>
+    {% set _dl = download_url if download_url is defined else ('/api/populi/file/' ~ doc.file_id ~ '?download=1') %}
+    {% if _dl %}
+    <a class="close dl" href="{{ _dl }}"{% if download_new_tab is not defined %} download="{{ doc.name }}"{% else %} target="_blank" rel="noopener"{% endif %} title="Open the source">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      {{ download_label if download_label is defined else 'Download' }}
+    </a>
+    {% endif %}
+    <a class="close" href="{{ back_url if back_url is defined else ('/course/' ~ doc.offering_id) }}">{{ back_label if back_label is defined else '← Back to course' }}</a>
+  </div>
+
+  <div class="split">
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+    <section class="pane left">
+      <div class="drawer-handle" id="drawerHandle" role="button" tabindex="0" aria-expanded="false" aria-label="Chat about this document">
+        <span class="grip"></span>
+        <span class="dh-row">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Ask this document
+          <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+        </span>
+      </div>
+      <div class="pane-h">Ask this document</div>
+      <div class="insights" id="insights" style="display:none"></div>
+      <div class="msgs" id="msgs">
+        <div class="empty-hint" id="hint">
+          Ask a question and I'll answer only from
+          <strong>{{ doc.name }}</strong> — nothing else.
+        </div>
+      </div>
+      <label class="deeprow" title="Swap the GPU to the 4096-d embedder for semantic search. More thorough on conceptual questions, but takes ~a minute while the model loads.">
+        <input type="checkbox" id="deep" />
+        <span>Deep search</span>
+      </label>
+      <div class="composer">
+        <textarea id="q" rows="1" placeholder="Ask about this document…"></textarea>
+        <button class="send" id="send">Send</button>
+      </div>
+    </section>
+
+    <div class="gutter" id="gutter" title="Drag to resize · double-click to reset" aria-label="Resize document pane" role="separator"></div>
+
+    <section class="pane right">
+      <div class="pane-h">Document</div>
+      <div class="docwrap" id="docwrap">
+        <div class="loading">loading document…</div>
+      </div>
+    </section>
+  </div>
+
+<style>
+  /* ── video reading: our player chrome + transcript-synced key points ──
+     The column under the player scrolls as ONE unit at EVERY width — the
+     concept map sits below the key points, and a fixed-height flex layout
+     clips it with no way to reach it (hit on mobile first, then the same
+     bug on desktop). The player stays pinned while scrolling. */
+  .videowrap{display:flex;flex-direction:column;height:100%;background:#fff;
+             overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .vplayer{flex:0 0 auto;background:#000;position:sticky;top:0;z-index:3}
+  .vplayer .vph{position:relative;width:100%;aspect-ratio:16/9;max-height:58vh}
+  .vplayer iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .vtitle{flex:0 0 auto;padding:10px 16px 4px;font-weight:700;font-size:14.5px;color:#222}
+  .vbullets{flex:0 0 auto;overflow-y:visible;padding:6px 12px 16px;display:flex;flex-direction:column;gap:6px}
+  .vbullets .vh{font-size:10px;letter-spacing:.9px;text-transform:uppercase;color:#9A9A9A;font-weight:700;margin:4px 4px 2px}
+  .vpoint{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1px solid #E7E7E7;
+          background:#FAFAFA;border-radius:10px;padding:9px 12px;cursor:pointer;font-family:inherit;font-size:13px;color:#333}
+  .vpoint .vt{flex:0 0 auto;font-variant-numeric:tabular-nums;font-weight:700;font-size:11.5px;color:#3B29FF;
+              background:#EFEDFF;border-radius:6px;padding:2px 7px;margin-top:1px}
+  .vpoint.on{border-color:#3B29FF;background:#F4F2FF;box-shadow:0 1px 4px rgba(59,41,255,.12)}
+  .vnote{margin:8px 16px;padding:10px 12px;border:1px dashed #D9D9D9;border-radius:10px;color:#777;font-size:12.5px}
+  .vmap{flex:0 0 auto;padding:2px 12px 16px}
+  .vmap .vh{font-size:10px;letter-spacing:.9px;text-transform:uppercase;color:#9A9A9A;font-weight:700;margin:4px 4px 6px}
+  .vmap-scroll{overflow-x:auto;border:1px solid #E7E7E7;border-radius:10px;background:#FAFAFA;padding:8px}
+  /* fit the parent by default; tap opens the fullscreen lightbox */
+  .vmap-scroll img{display:block;max-width:100%;height:auto;margin:0 auto;cursor:zoom-in}
+</style>
+<script>
+// ── video reading renderer (YouTube IFrame API; bullets sync to playback) ──
+var VID = {player:null, points:[], timer:null};
+function _fmt(t){ t=Math.max(0,t|0); return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'); }
+function renderVideo(wrap, d){
+  var w = document.createElement('div'); w.className='videowrap';
+  w.innerHTML = '<div class="vplayer"><div class="vph"><div id="ytph"></div></div></div>'
+    + '<div class="vtitle"></div>'
+    + (d.transcript_available
+        ? '<div class="vbullets" id="vbullets"><div class="vh">Key points — tap to jump'
+          + ' <span class="dot">●</span><span class="dot">●</span><span class="dot">●</span></div></div>'
+          + '<div class="vmap" id="vmap" style="display:none"><div class="vh">Concept map</div>'
+          + '<div class="vmap-scroll"></div></div>'
+        : '<div class="vnote">No transcript is available for this video, so key points and'
+          + ' document chat are off. The video itself plays fine.</div>');
+  w.querySelector('.vtitle').textContent = d.name || '';
+  wrap.innerHTML=''; wrap.appendChild(w);
+  if(!d.transcript_available){
+    var q=document.getElementById('q'), s=document.getElementById('send');
+    if(q){ q.disabled=true; q.placeholder='No transcript — chat is unavailable for this video.'; }
+    if(s){ s.disabled=true; }
+  }
+  var boot=function(){ VID.player = new YT.Player('ytph', {videoId: d.video_id,
+      playerVars:{rel:0, modestbranding:1, playsinline:1}}); };
+  if (window.YT && YT.Player){ boot(); }
+  else {
+    var prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = function(){ if(prev) prev(); boot(); };
+    var tag=document.createElement('script'); tag.src='https://www.youtube.com/iframe_api';
+    document.head.appendChild(tag);
+  }
+  if (VID.timer) clearInterval(VID.timer);
+  VID.timer = setInterval(_syncBullets, 1000);
+  _paintBullets();   // insights may already have arrived before the box existed
+  if (d.transcript_available) _loadMindmap();
+}
+function _loadMindmap(){
+  var wrap=document.getElementById('vmap'); if(!wrap) return;
+  var mobile = window.matchMedia && matchMedia('(max-width: 820px)').matches;
+  fetch(API_BASE+'/mindmap'+(mobile?'?mobile=1':''),{credentials:'same-origin'})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(!d || !d.ok || !d.data_uri) return;   // fail open — no map, no noise
+      var img=document.createElement('img');
+      img.src=d.data_uri; img.alt='Concept map of this video';
+      img.addEventListener('click',function(){ openLightbox(d.data_uri); });
+      wrap.querySelector('.vmap-scroll').appendChild(img);
+      wrap.style.display='block';
+    }).catch(function(){});
+}
+function onInsightsLoaded(points){
+  // Cached insights return in ~50ms and can BEAT renderVideo building the
+  // bullets box — buffer them and repaint from renderVideo when the box
+  // exists (spinner-forever race, caught live 2026-07-13).
+  VID.raw = points || [];
+  _paintBullets();
+}
+function _paintBullets(){
+  if (VID.raw === undefined) return;
+  var box=document.getElementById('vbullets'); if(!box) return;
+  VID.points = (VID.raw||[]).filter(function(p){return p && typeof p.t==='number';});
+  box.innerHTML = '<div class="vh">Key points — tap to jump</div>' + (VID.points.length
+    ? VID.points.map(function(p,i){ return '<button class="vpoint" data-i="'+i+'">'
+        + '<span class="vt">'+_fmt(p.t)+'</span><span>'+esc(p.label||p.question)+'</span></button>'; }).join('')
+    : '<div class="vnote">Key points are still being prepared — ask in the chat meanwhile.</div>');
+  box.querySelectorAll('.vpoint').forEach(function(b){ b.addEventListener('click',function(){
+    var p=VID.points[+b.dataset.i];
+    if(VID.player && VID.player.seekTo){ VID.player.seekTo(p.t,true); if(VID.player.playVideo) VID.player.playVideo(); }
+  });});
+}
+function _syncBullets(){
+  if(!VID.player || !VID.player.getCurrentTime || !VID.points.length) return;
+  var ct; try{ ct = VID.player.getCurrentTime(); }catch(e){ return; }
+  var act=-1;
+  VID.points.forEach(function(p,i){ if(p.t<=ct) act=i; });
+  document.querySelectorAll('.vpoint').forEach(function(b,i){ b.classList.toggle('on', i===act); });
+}
+</script>
+<script>
+const FID = {{ doc.file_id | tojson }};
+// API base for view/insights/chat. Coursework → /api/populi/file/<id> (default,
+// unchanged). Library → /api/library/work/<key>/<slug>. Same endpoint shapes, so
+// the SAME reader serves both (raw-file/PDF paths below stay coursework-only).
+const API_BASE = {{ (api_base or ('/api/populi/file/' ~ doc.file_id)) | tojson }};
+const IS_PDF = {{ 'true' if doc.is_pdf else 'false' }};
+const DOCNAME = {{ doc.name | tojson }};
+const msgs = document.getElementById('msgs');
+const hint = document.getElementById('hint');
+const qEl = document.getElementById('q');
+const sendBtn = document.getElementById('send');
+const groundChip = document.getElementById('ground-chip');
+const convo = [];  // conversation history for context-aware follow-ups
+
+function esc(s){return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+function pdfFrame(){ return '<iframe src="/api/populi/file/'+encodeURIComponent(FID)+'#view=FitH" title="'+esc(DOCNAME)+'"></iframe>'; }
+
+// Mobile browsers can't scroll multipage PDFs inside a plain iframe (iOS shows
+// page 1 only, Android Chrome often shows nothing). On mobile a PDF gets two
+// in-app views: Reader (server-reflowed text, e-reader feel) and Pages (the
+// vendored Mozilla pdf.js viewer — pinch zoom, selection, search).
+function viewerFrame(){ return '<iframe src="/static/pdfjs-viewer/web/viewer.html?file='+
+  encodeURIComponent('/api/populi/file/'+encodeURIComponent(FID))+'" title="'+esc(DOCNAME)+'"></iframe>'; }
+
+// ── shared sheet builder: html verbatim; plain text becomes real paragraphs
+// (blank-line splits) so .txt/fallback docs keep visual space between
+// sections instead of one monolithic <pre>. ──
+function fillSheet(sheet, d){
+  if (d.mode==='html' && d.html && d.html.trim()){ sheet.innerHTML=d.html; return true; }
+  if ((d.text||'').trim()){
+    sheet.classList.add('plain');
+    d.text.replace(/\r/g,'').split(/\n\s*\n/).forEach(b=>{
+      if(!b.trim()) return;
+      const p=document.createElement('p'); p.className='plain'; p.textContent=b; sheet.appendChild(p);
+    });
+    return true;
+  }
+  return false;
+}
+
+// ── bilingual reader: probe the sheet's language; on a non-English doc show a
+// toggle that interleaves a cached English rendering under each original
+// block. Blocks are the sheet's own top-level elements, so original and
+// English stay aligned 1:1 whatever produced the html. ──
+function initTranslate(sheet, holder){
+  const blocks=[...sheet.children].filter(el=>!el.classList.contains('xen')&&(el.textContent||'').trim().length>1);
+  if(!blocks.length) return;
+  const sample=blocks.map(el=>el.textContent.trim()).join(' ').slice(0,700);
+  const post=body=>fetch(API_BASE+'/translate',{method:'POST',credentials:'same-origin',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json());
+  post({probe:sample}).then(p=>{
+    if(!p||!p.needed) return;
+    const chip=document.createElement('button'); chip.className='tr-chip';
+    chip.innerHTML='<span class="tx">English translation</span>';
+    holder.appendChild(chip);
+    const label=t=>{ chip.querySelector('.tx').textContent=t; };
+    let on=false, running=false;
+    chip.addEventListener('click',async()=>{
+      on=!on;
+      chip.classList.toggle('on',on);
+      sheet.classList.toggle('bilingual',on);
+      if(!on||running) return;
+      const todo=blocks.filter(el=>!el._xen);
+      if(!todo.length) return;
+      running=true;
+      let done=blocks.length-todo.length;
+      // small first batches → the first English appears fast; larger after
+      for(let i=0,step=2;i<todo.length;i+=step,step=Math.min(step*2,30)){
+        const slice=todo.slice(i,i+step);
+        label('Translating… '+done+'/'+blocks.length);
+        try{
+          const d=await post({lang:p.lang,blocks:slice.map(el=>el.textContent.trim().slice(0,4000))});
+          (d.en||[]).forEach((en,j)=>{
+            if(!en) return;
+            const x=document.createElement('div'); x.className='xen'; x.textContent=en;
+            slice[j].insertAdjacentElement('beforebegin',x); slice[j]._xen=x; done++;   // English first, original under it
+          });
+        }catch(_){ break; }
+      }
+      running=false;
+      const missed=blocks.length-done;
+      label(missed?'English translation ('+missed+' left — tap twice to retry)':'English translation');
+    });
+    chip.click();   // non-English docs render bilingual by default — the chip is the off switch
+  }).catch(()=>{});
+}
+
+// Desktop PDF: offer a Reader (reflowed, SELECTABLE text — enables the
+// right-click study menu) alongside the Original native viewer. Falls back to
+// Original-only when the PDF has no extractable text (scanned/image).
+async function renderPdfDesktop(wrap){
+  let readerDoc=null;
+  try{
+    const r=await fetch('/api/populi/file/'+encodeURIComponent(FID)+'/view?reader=1',{credentials:'same-origin'});
+    const d=await r.json();
+    if((d.mode==='html'&&(d.html||'').trim())||(d.mode==='text'&&(d.text||'').trim())) readerDoc=d;
+  }catch(_){}
+  if(!readerDoc){ wrap.innerHTML=pdfFrame(); return; }
+
+  wrap.innerHTML='';
+  const bar=document.createElement('div'); bar.className='pdfmodebar';
+  bar.innerHTML='<div class="seg"><button data-m="reader">Reader</button><button data-m="original">Original</button></div>'+
+    '<div class="fs"><button data-f="dn" aria-label="Smaller text">A−</button><button data-f="up" aria-label="Larger text">A+</button></div>';
+  const readerHold=document.createElement('div'); readerHold.className='pdfhold';
+  const origHold=document.createElement('div'); origHold.className='pdfhold';
+  const scroll=document.createElement('div'); scroll.className='docscroll';
+  const sheet=document.createElement('div'); sheet.className='docsheet';
+  fillSheet(sheet, readerDoc);
+  scroll.appendChild(sheet); readerHold.appendChild(scroll);
+  wrap.appendChild(bar); wrap.appendChild(readerHold); wrap.appendChild(origHold);
+  initTranslate(sheet, readerHold);
+
+  const MODE_KEY='ap-pdfmode-desktop'; let origLoaded=false;
+  function setMode(m){
+    localStorage.setItem(MODE_KEY,m);
+    bar.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+    readerHold.style.display=m==='reader'?'':'none';
+    origHold.style.display=m==='original'?'':'none';
+    bar.querySelector('.fs').style.visibility=m==='reader'?'visible':'hidden';
+    if(m==='original'&&!origLoaded){ origLoaded=true; origHold.innerHTML=pdfFrame(); }
+  }
+  bar.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
+  const FS_KEY='ap-readerfs', SIZES=[14,15.5,17,18.5,20];
+  let fi=SIZES.indexOf(parseFloat(localStorage.getItem(FS_KEY))); if(fi<0) fi=1;
+  const applyFs=()=>{ sheet.style.fontSize=SIZES[fi]+'px'; localStorage.setItem(FS_KEY,SIZES[fi]); };
+  bar.querySelector('[data-f="dn"]').addEventListener('click',()=>{ if(fi>0){fi--;applyFs();} });
+  bar.querySelector('[data-f="up"]').addEventListener('click',()=>{ if(fi<SIZES.length-1){fi++;applyFs();} });
+  applyFs();
+  setMode(localStorage.getItem(MODE_KEY)==='original'?'original':'reader');
+}
+
+async function renderPdf(wrap){
+  if (!window.matchMedia('(max-width:820px)').matches){ return renderPdfDesktop(wrap); }
+  let readerDoc=null;
+  try{
+    const r=await fetch('/api/populi/file/'+encodeURIComponent(FID)+'/view?reader=1',{credentials:'same-origin'});
+    const d=await r.json();
+    if((d.mode==='html'&&(d.html||'').trim())||(d.mode==='text'&&(d.text||'').trim())) readerDoc=d;
+  }catch(_){}
+  if(!readerDoc){ wrap.innerHTML=viewerFrame(); return; }   // scanned/image PDF → Pages only
+
+  wrap.innerHTML='';
+  const bar=document.createElement('div'); bar.className='pdfmodebar';
+  bar.innerHTML='<div class="seg"><button data-m="reader">Reader</button><button data-m="pages">Pages</button></div>'+
+    '<div class="fs"><button data-f="dn" aria-label="Smaller text">A−</button><button data-f="up" aria-label="Larger text">A+</button></div>';
+  const readerHold=document.createElement('div'); readerHold.className='pdfhold';
+  const pagesHold=document.createElement('div'); pagesHold.className='pdfhold';
+  const scroll=document.createElement('div'); scroll.className='docscroll';
+  const sheet=document.createElement('div'); sheet.className='docsheet';
+  fillSheet(sheet, readerDoc);
+  scroll.appendChild(sheet); readerHold.appendChild(scroll);
+  wrap.appendChild(bar); wrap.appendChild(readerHold); wrap.appendChild(pagesHold);
+  initTranslate(sheet, readerHold);
+
+  const MODE_KEY='ap-pdfmode';
+  let pagesLoaded=false;
+  function setMode(m){
+    localStorage.setItem(MODE_KEY,m);
+    bar.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+    readerHold.style.display = m==='reader'?'':'none';
+    pagesHold.style.display = m==='pages'?'':'none';
+    bar.querySelector('.fs').style.visibility = m==='reader'?'visible':'hidden';
+    if(m==='pages'&&!pagesLoaded){ pagesLoaded=true; pagesHold.innerHTML=viewerFrame(); }
+  }
+  bar.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
+
+  const FS_KEY='ap-readerfs', SIZES=[14,15.5,17,18.5,20];
+  let fi=SIZES.indexOf(parseFloat(localStorage.getItem(FS_KEY))); if(fi<0) fi=1;
+  const applyFs=()=>{ sheet.style.fontSize=SIZES[fi]+'px'; localStorage.setItem(FS_KEY,SIZES[fi]); };
+  bar.querySelector('[data-f="dn"]').addEventListener('click',()=>{ if(fi>0){fi--;applyFs();} });
+  bar.querySelector('[data-f="up"]').addEventListener('click',()=>{ if(fi<SIZES.length-1){fi++;applyFs();} });
+  applyFs();
+  setMode(localStorage.getItem(MODE_KEY)==='pages'?'pages':'reader');
+}
+
+(function renderDoc(){
+  const wrap = document.getElementById('docwrap');
+  if (IS_PDF){ renderPdf(wrap); return; }
+  fetch(API_BASE+'/view', {credentials:'same-origin'})
+    .then(r=>r.json())
+    .then(d=>{
+      if (d.mode==='video'){ renderVideo(wrap, d); return; }
+      if (d.mode==='pdf'){ renderPdf(wrap); return; }
+      const scroll=document.createElement('div'); scroll.className='docscroll';
+      const sheet=document.createElement('div'); sheet.className='docsheet';
+      if (!fillSheet(sheet, d)){ wrap.innerHTML='<div class="loading">No readable content yet for this document. Re-sync the course materials.</div>'; return; }
+      scroll.appendChild(sheet); wrap.innerHTML=''; wrap.appendChild(scroll);
+      initTranslate(sheet, wrap);
+    })
+    .catch(()=>{ wrap.innerHTML='<div class="loading">Could not load the document.</div>'; });
+})();
+
+// ── the paper's key points (tap a point to drill into it; patristic-aware) ──
+// Before the chat starts they live in the box above the thread; once a question is
+// asked, the remaining points join the CONVERSATION itself — rendered below each
+// answer so the thread reads question → answer → "keep exploring", in order.
+// A tapped point is retired; its number stays stable so "point 3" stays point 3.
+let INSIGHTS=[];
+const insBox=document.getElementById('insights');
+function insightHtml(head){
+  return '<div class="ih">'+head+'</div>'+INSIGHTS.map((it,i)=>
+    '<button class="insight" data-i="'+i+'"><span class="ic">'+it.n+'</span><span class="tx">'+esc(it.label||it.question)+'</span></button>').join('');
+}
+function wireInsights(root){
+  root.querySelectorAll('.insight').forEach(b=>b.addEventListener('click',()=>{
+    const it=INSIGHTS.splice(+b.dataset.i,1)[0];
+    qEl.value=it.question; ask();
+  }));
+}
+function showFollowUps(){
+  document.querySelectorAll('.insights-inline').forEach(e=>e.remove());
+  if(!INSIGHTS.length) return;
+  const d=document.createElement('div'); d.className='insights insights-inline';
+  d.innerHTML=insightHtml('Keep exploring — tap a point');
+  wireInsights(d); msgs.appendChild(d);
+}
+(function loadInsights(){
+  if(!insBox) return;
+  insBox.style.display='flex'; insBox.classList.add('loading-ins');
+  insBox.innerHTML='<div class="ih">Key points <span class="dot">●</span><span class="dot">●</span><span class="dot">●</span></div>';
+  fetch(API_BASE+'/insights',{credentials:'same-origin'})
+    .then(r=>r.json()).then(d=>{
+      if (window.onInsightsLoaded) onInsightsLoaded(d.insights||[]);   // video bullets (own copy)
+      INSIGHTS=(d.insights||[]).filter(x=>x&&x.question);
+      INSIGHTS.forEach((it,i)=>{ it.n=i+1; });
+      insBox.classList.remove('loading-ins');
+      if(!INSIGHTS.length){ insBox.style.display='none'; return; }
+      insBox.innerHTML=insightHtml('Key points — tap to drill in');
+      wireInsights(insBox);
+    }).catch(()=>{ insBox.style.display='none'; });
+})();
+
+// Safe, self-contained markdown → HTML. esc() first (LLM output is untrusted), then
+// only trusted tags are added. Each "point" (list item or bold-led line) gets a
+// cycling accent colour for at-a-glance scanning.
+function mdInline(s){
+  return s
+    .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')          // **bold**
+    .replace(/`([^`]+)`/g,'<code>$1</code>')                     // `code`
+    .replace(/(^|[^*])\*(?!\s)([^*\n]+?)\*(?!\*)/g,'$1<em>$2</em>'); // *italic*
+}
+function renderMd(text){
+  const lines=esc(text||'').replace(/\r/g,'').split('\n');
+  let html='', list=null, pt=0, m;
+  const closeList=()=>{ if(list){ html+='</'+list+'>'; list=null; } };
+  for(const raw of lines){
+    const line=raw.replace(/\s+$/,'');
+    if(!line.trim()){ closeList(); continue; }
+    if(m=line.match(/^\s*(#{1,4})\s+(.*)$/)){ closeList(); html+='<div class="mdh">'+mdInline(m[2])+'</div>'; continue; }
+    if(m=line.match(/^\s*[-*•]\s+(.*)$/)){
+      if(list!=='ul'){ closeList(); list='ul'; html+='<ul class="mdl">'; }
+      html+='<li class="pt c'+(pt++%6)+'">'+mdInline(m[1])+'</li>'; continue; }
+    if(m=line.match(/^\s*(\d+)[.)]\s+(.*)$/)){
+      if(list!=='ol'){ closeList(); list='ol'; html+='<ol class="mdl">'; }
+      html+='<li class="pt c'+(pt++%6)+'"><span class="num">'+m[1]+'</span>'+mdInline(m[2])+'</li>'; continue; }
+    closeList();
+    // a paragraph that leads with a bold label is a "point" → coloured card
+    if(/^\*\*[^*]+\*\*/.test(line)){ html+='<div class="pt card c'+(pt++%6)+'">'+mdInline(line)+'</div>'; continue; }
+    html+='<p>'+mdInline(line)+'</p>';
+  }
+  closeList();
+  return html;
+}
+// responsive fullscreen viewer (built once, reused)
+function ensureLightbox(){
+  if(window.__dlb) return window.__dlb;
+  const ov = document.createElement('div'); ov.className = 'dlb'; ov.hidden = true;
+  ov.innerHTML = '<button class="dlb-zoom" type="button">zoom</button>'
+    + '<button class="dlb-x" type="button" aria-label="Close">×</button>'
+    + '<div class="dlb-scroll"><img class="dlb-img" alt="concept diagram"></div>';
+  document.body.appendChild(ov);
+  const img = ov.querySelector('.dlb-img'), scroll = ov.querySelector('.dlb-scroll');
+  const close = ()=>{ ov.hidden = true; ov.classList.remove('zoom'); document.body.style.overflow=''; };
+  ov.querySelector('.dlb-x').onclick = close;
+  ov.addEventListener('click', e=>{ if(e.target===ov || e.target===scroll) close(); });
+  const tog = ()=> ov.classList.toggle('zoom');
+  ov.querySelector('.dlb-zoom').onclick = tog; img.onclick = tog;
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !ov.hidden) close(); });
+  window.__dlb = {ov, img};
+  return window.__dlb;
+}
+function openLightbox(uri){
+  const {ov, img} = ensureLightbox();
+  img.src = uri; ov.classList.remove('zoom'); ov.hidden = false; document.body.style.overflow='hidden';
+}
+
+// auto-attach a C4 concept diagram under an answer (async; text never blocked)
+async function attachDiagram(container, title, text){
+  if(!text || text.length < 40) return;
+  const box = document.createElement('div'); box.className = 'cdia';
+  box.innerHTML = '<div class="cdia-head">✎ sketching a concept diagram…</div>';
+  container.appendChild(box); msgs.scrollTop = msgs.scrollHeight;
+  try{
+    const isMobile = window.matchMedia('(max-width:820px)').matches;
+    const d = await fetch('/api/coach/diagram', {method:'POST', headers:{'Content-Type':'application/json'},
+      credentials:'same-origin',
+      body: JSON.stringify({title:(title||'Concept').slice(0,80), text, mobile: isMobile})}).then(r=>r.json());
+    if(!(d && d.ok && d.data_uri)){ box.remove(); return; }
+    const uri = d.data_uri;
+    // always render the diagram open inline (mobile + desktop) — no click to reveal it
+    box.innerHTML = '<div class="cdia-cap">◫ Concept diagram'
+      + '<button class="cdia-fs" type="button">⛶ fullscreen</button></div>'
+      + '<div class="cdia-body"><img src="' + uri + '" alt="concept diagram" loading="lazy"></div>';
+    box.querySelector('img').onclick = ()=> openLightbox(uri);
+    box.querySelector('.cdia-fs').onclick = ()=> openLightbox(uri);
+    msgs.scrollTop = msgs.scrollHeight;
+  }catch(_){ box.remove(); }
+}
+
+function addMsg(who, cls){
+  if (hint) { hint.remove(); }
+  const m=document.createElement('div'); m.className='msg '+cls;
+  m.innerHTML='<div class="who">'+who+'</div><div class="bubble"></div>';
+  msgs.appendChild(m); msgs.scrollTop=msgs.scrollHeight;
+  return m.querySelector('.bubble');
+}
+function setGround(g){
+  const map = {'semantic':['4096-d semantic','semantic'],'full-document':['whole document','semantic'],'lexical':['keyword match','lexical']};
+  const [label, cls] = map[g] || ['grounding', 'dim'];
+  groundChip.textContent = label; groundChip.className = 'chip ' + cls;
+}
+qEl.addEventListener('input',()=>{qEl.style.height='auto';qEl.style.height=Math.min(qEl.scrollHeight,120)+'px';});
+qEl.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask();}});
+sendBtn.addEventListener('click',ask);
+
+let busy=false;
+async function ask(){
+  const q=qEl.value.trim(); if(!q||busy) return;
+  busy=true; sendBtn.disabled=true; qEl.value=''; qEl.style.height='auto';
+  if(insBox) insBox.style.display='none';       // top box retires; follow-ups render inline after the answer
+  document.querySelectorAll('.insights-inline').forEach(e=>e.remove());
+  const deep = document.getElementById('deep').checked;
+  const hist = convo.slice(-8);          // prior turns (before this question)
+  convo.push({role:'user', content:q});
+  addMsg('You','user').textContent=q;
+  const bot=addMsg('Apostles','bot');
+  bot.innerHTML='<span class="wait"><span class="dot">●</span><span class="dot">●</span><span class="dot">●</span> '+
+    '<em>'+(deep?'deep search — loading the semantic model onto the GPU…':'searching this document…')+'</em></span>';
+  const slow=setTimeout(()=>{const w=bot.querySelector('.wait em'); if(w) w.textContent=
+    deep?'still loading the GPU model — this can take a minute…':'thinking…';}, deep?4000:9000);
+  try{
+    const r=await fetch(API_BASE+'/chat',{
+      method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
+      body:JSON.stringify({message:q, deep, history:hist})});
+    const d=await r.json();
+    clearTimeout(slow);
+    setGround(d.grounding);
+    if(d.error==='generation_model_down'){
+      bot.innerHTML='<div class="notice">The answer model isn\'t loaded right now (the GPU is holding the embedder). Retrieved '+((d.passages||[]).length)+' grounded excerpt(s) — restore the chat model to answer.</div>';
+    } else if(!d.answer){
+      bot.innerHTML='<div class="notice">No grounded answer available for this document yet.</div>';
+    } else {
+      bot.innerHTML=renderMd(d.answer);
+      convo.push({role:'assistant', content:d.answer});
+      attachDiagram(bot, q, d.answer);
+    }
+  }catch(e){ clearTimeout(slow); bot.innerHTML='<div class="notice">Request failed. Please try again.</div>'; }
+  busy=false; sendBtn.disabled=false; qEl.focus();
+  showFollowUps();                               // remaining points continue the thread below the answer
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+// ── drag-to-resize: pull the divider to enlarge/shrink the document pane ──
+(function(){
+  const split=document.querySelector('.split');
+  const left=document.querySelector('.left');
+  const gutter=document.getElementById('gutter');
+  if(!split||!left||!gutter) return;
+  const KEY='ap-docsplit-leftw';
+  const clamp=(w)=>{const max=Math.max(280, split.clientWidth-360); return Math.max(280, Math.min(w, max));};
+  const apply=(px)=>split.style.setProperty('--left-w', px+'px');
+  const wide=()=>window.innerWidth>820;
+  const saved=parseInt(localStorage.getItem(KEY)||'',10);
+  if(saved && wide()) apply(clamp(saved));
+  let dragging=false;
+  gutter.addEventListener('pointerdown',e=>{
+    if(!wide()) return;
+    dragging=true; gutter.classList.add('active'); split.classList.add('resizing'); document.body.classList.add('resizing');
+    try{gutter.setPointerCapture(e.pointerId);}catch(_){}
+    e.preventDefault();
+  });
+  gutter.addEventListener('pointermove',e=>{
+    if(!dragging) return;
+    apply(clamp(e.clientX - split.getBoundingClientRect().left));
+  });
+  const end=(e)=>{
+    if(!dragging) return; dragging=false;
+    gutter.classList.remove('active'); split.classList.remove('resizing'); document.body.classList.remove('resizing');
+    try{gutter.releasePointerCapture(e.pointerId);}catch(_){}
+    localStorage.setItem(KEY, parseInt(getComputedStyle(left).width,10));
+  };
+  gutter.addEventListener('pointerup',end);
+  gutter.addEventListener('pointercancel',end);
+  gutter.addEventListener('dblclick',()=>{ split.style.removeProperty('--left-w'); localStorage.removeItem(KEY); });
+})();
+
+// ── mobile bottom drawer: document dominates; swipe or tap the handle for chat ──
+(function(){
+  const drawer=document.querySelector('.left');
+  const handle=document.getElementById('drawerHandle');
+  const backdrop=document.getElementById('drawerBackdrop');
+  if(!drawer||!handle||!backdrop) return;
+  const mobile=()=>window.innerWidth<=820;
+  const PEEK=56;                                   // visible height when minimised (matches CSS)
+  let open=false;
+  function setOpen(v){
+    open=v;
+    drawer.classList.toggle('open',v);
+    backdrop.classList.toggle('show',v&&mobile());
+    handle.setAttribute('aria-expanded',String(v));
+    drawer.style.transform='';                     // final states live in CSS classes
+    if(v) msgs.scrollTop=msgs.scrollHeight;
+  }
+  backdrop.addEventListener('click',()=>setOpen(false));
+  handle.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setOpen(!open);}});
+  window.__openDrawer=()=>setOpen(true);           // selection menu opens chat
+  const closedOff=()=>drawer.getBoundingClientRect().height-PEEK;
+  let dragging=false,moved=false,sy=0,st=0,startOff=0;
+  handle.addEventListener('pointerdown',e=>{
+    if(!mobile()) return;
+    dragging=true; moved=false; sy=e.clientY; st=e.timeStamp;
+    startOff=open?0:closedOff();
+    drawer.classList.add('dragging');
+    try{handle.setPointerCapture(e.pointerId);}catch(_){}
+  });
+  handle.addEventListener('pointermove',e=>{
+    if(!dragging) return;
+    const dy=e.clientY-sy;
+    if(Math.abs(dy)>6) moved=true;
+    const off=Math.max(0,Math.min(startOff+dy,closedOff()));
+    drawer.style.transform='translateY('+off+'px)';
+  });
+  const release=(e)=>{
+    if(!dragging) return; dragging=false;
+    drawer.classList.remove('dragging');
+    try{handle.releasePointerCapture(e.pointerId);}catch(_){}
+    if(!moved){ setOpen(!open); return; }          // a tap toggles
+    const dy=e.clientY-sy, dt=Math.max(1,e.timeStamp-st), v=dy/dt;
+    if(Math.abs(v)>0.35) setOpen(v<0);             // flick wins
+    else setOpen((startOff+dy)<closedOff()/2);     // otherwise snap past halfway
+  };
+  handle.addEventListener('pointerup',release);
+  handle.addEventListener('pointercancel',release);
+  window.matchMedia('(max-width:820px)').addEventListener('change',m=>{ if(!m.matches) setOpen(false); });
+})();
+
+// ── select a sentence → right-click → study menu (grounded, no copy/paste) ──
+(function(){
+  const wrap=document.getElementById('docwrap');
+  if(!wrap) return;
+  const menu=document.createElement('div'); menu.className='selmenu'; menu.hidden=true;
+  menu.innerHTML=
+    '<div class="cap">Selected passage</div>'+
+    '<button data-k="explain"><span class="mi">✦</span>Explain this</button>'+
+    '<button data-k="define"><span class="mi">◈</span>Define the terms</button>'+
+    '<button data-k="simplify"><span class="mi">↓</span>Say it simpler</button>'+
+    '<button data-k="fathers"><span class="mi">✝</span>How the Fathers read this</button>'+
+    '<button data-k="ask"><span class="mi">⌕</span>Ask about this…</button>'+
+    '<div class="sep"></div>'+
+    '<button data-k="copy"><span class="mi">⧉</span>Copy</button>';
+  document.body.appendChild(menu);
+
+  const selText=()=>{ const s=window.getSelection(); return s?s.toString().trim():''; };
+  const inDoc=()=>{ const s=window.getSelection(); if(!s||!s.rangeCount) return false;
+    let n=s.getRangeAt(0).commonAncestorContainer; n=n.nodeType===3?n.parentElement:n;
+    return !!(n&&n.closest&&n.closest('.docsheet')); };
+  const hide=()=>{ menu.hidden=true; };
+  const show=(x,y)=>{ menu.hidden=false;
+    menu.style.left=Math.max(8, Math.min(x, window.innerWidth-menu.offsetWidth-8))+'px';
+    menu.style.top =Math.max(8, Math.min(y, window.innerHeight-menu.offsetHeight-8))+'px'; };
+
+  let SEL='';
+  wrap.addEventListener('contextmenu',e=>{
+    const t=selText();
+    if(!t || !inDoc()){ hide(); return; }        // no text selection → leave the native menu
+    e.preventDefault(); SEL=t; show(e.clientX, e.clientY);
+  });
+  // mobile: long-press selection never right-clicks — surface the same menu
+  // as a floating pill by the selection (debounced so it appears once the
+  // finger settles, not on every handle drag)
+  const isMobile=()=>window.matchMedia('(max-width:820px)').matches;
+  let selTimer=null;
+  document.addEventListener('selectionchange',()=>{
+    if(!isMobile()) return;
+    clearTimeout(selTimer);
+    selTimer=setTimeout(()=>{
+      const drawer=document.querySelector('.left');
+      if(drawer && drawer.classList.contains('open')) return;   // chat is up — don't cover it
+      const t=selText();
+      if(!t || !inDoc()){ hide(); return; }
+      SEL=t;
+      const r=window.getSelection().getRangeAt(0).getBoundingClientRect();
+      menu.hidden=false;                          // measure before positioning
+      const x=Math.max(8, r.left + r.width/2 - menu.offsetWidth/2);
+      // below the selection — iOS puts its native callout above it
+      const below=r.bottom + 14;
+      show(x, below + menu.offsetHeight <= window.innerHeight - 8
+              ? below : Math.max(8, r.top - menu.offsetHeight - 14));
+    },380);
+  });
+  document.addEventListener('mousedown',e=>{ if(!menu.hidden && !menu.contains(e.target)) hide(); });
+  document.addEventListener('scroll',hide,true);
+  window.addEventListener('resize',hide);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') hide(); });
+
+  const PROMPT={
+    explain: s=>`Explain this passage from the document plainly and pedagogically, then give a concrete example. Ground it in the document:\n\n"${s}"`,
+    define:  s=>`Define the key terms, names, and any Greek/Latin words in this passage, grounded in the document:\n\n"${s}"`,
+    simplify:s=>`Rephrase this passage in simpler, clearer language without losing its meaning:\n\n"${s}"`,
+    fathers: s=>`How do the Church Fathers and the theological tradition illuminate this passage? Ground your answer and cite the sources:\n\n"${s}"`,
+  };
+  menu.addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    const k=b.dataset.k; hide();
+    try{ window.getSelection().removeAllRanges(); }catch(_){}  // else selectionchange re-shows the pill
+    if(k==='copy'){ try{ navigator.clipboard.writeText(SEL); }catch(_){}; return; }
+    if(k==='ask'){ if(window.__openDrawer) __openDrawer();   // mobile: chat lives in the drawer
+      qEl.value=`About this passage — "${SEL}"\n\nMy question: `;
+      qEl.dispatchEvent(new Event('input')); qEl.focus();
+      qEl.setSelectionRange(qEl.value.length, qEl.value.length); return; }
+    if(!PROMPT[k]) return;
+    if(window.__openDrawer) __openDrawer();        // surface the dialog as it begins
+    qEl.value=PROMPT[k](SEL); ask();               // reuse the grounded document chat
+  });
+})();
+</script>
+</body>
+</html>

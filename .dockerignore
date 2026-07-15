@@ -1,0 +1,42 @@
+# Python
+__pycache__
+*.pyc
+.pytest_cache
+.venv
+venv
+
+# Node
+agents/node_modules
+agents/dist
+agents/.tsbuildinfo
+
+# Git
+.git
+.gitignore
+
+# IDE
+.vscode
+.idea
+
+# Env
+.env
+.env.local
+
+# Docker
+docker-compose.yml
+docker-compose.*.yml
+
+# Docs
+*.md
+!CLAUDE.md
+
+# Generated
+*.pdf
+*.png
+*.csv
+
+# macOS metadata
+._*
+.DS_Store
+.openclaw
+._.openclaw

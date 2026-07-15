@@ -1,0 +1,14 @@
+{
+  "domain": "utampa.okta.com",
+  "skill_name": "login",
+  "version": "1.0",
+  "description": "University of Tampa Okta SSO (MyUTampa). Inherits all behavior from _default; this file exists so we can record success/failure stats and add UT-specific selector overrides without touching the default.",
+  "extends": "_default",
+  "selectors": {},
+  "timing": {},
+  "mfa_signals": {},
+  "success_count": 0,
+  "fail_count": 0,
+  "consecutive_failures": 0,
+  "created_at": "2026-04-29T00:00:00Z"
+}

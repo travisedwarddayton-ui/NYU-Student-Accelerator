@@ -1,0 +1,64 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+.venv/
+venv/
+env/
+
+# Node/React Native
+node_modules/
+.expo/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+web-build/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Testing
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Database
+*.db
+*.sqlite3
+
+# Secrets — never commit
+*credentials*
+*secrets*
+*.pem
+
+# pdf.js viewer runtime — caught by the generic build/ rule above, but the
+# reader's PDF viewer is dead without it on a fresh clone
+!app/templates/static/pdfjs-viewer/build/
+
+# Agents build artifacts
+agents/*.tgz
+# ...except this one — it's a required file: dependency that must be vendored
+!agents/open-multi-agent.tgz
+agents/dist/
+/.audit-snapshots/
+*.bak

@@ -1,0 +1,9 @@
+[Unit]
+Description=Guarded BGSAVE + rotated backup of apostles FalkorDB
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/falkordb-snapshot.sh
+TimeoutStartSec=45min

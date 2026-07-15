@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/static/dark.js" defer></script>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Reading · Apostles</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{background:#EDEDED}
+  body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#1B1B1B;font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+  a{color:#3B29FF;text-decoration:none} a:hover{color:#2A1BD6}
+  .app{min-height:100vh;display:flex;flex-direction:column}
+  header.nav{background:#fff;border-bottom:1px solid #E2E2E2;display:flex;align-items:center;gap:20px;padding:0 24px;height:60px;position:sticky;top:0;z-index:50}
+  .brand{display:flex;align-items:center;gap:9px}
+  .brand .name{font-size:20px;font-weight:800;letter-spacing:1.4px;color:#101010;text-transform:uppercase}
+  .crumb{font-size:13px;color:#5B5B5B;display:flex;align-items:center;gap:8px}
+  .crumb .sep{color:#C4C4C4}
+  .crumb strong{color:#1B1B1B;font-weight:600}
+  .signout{margin-left:auto;font-size:13px;color:#5B5B5B}.signout:hover{color:#C0392B}
+  /* two-column study layout: Barnabas left, text right */
+  .wrap{flex:1;display:grid;grid-template-columns:minmax(320px,2fr) 3fr;gap:0;align-items:stretch;min-height:0}
+  /* LEFT — Barnabas panel */
+  .coach{background:#fff;border-right:1px solid #E2E2E2;display:flex;flex-direction:column;height:calc(100vh - 60px);position:sticky;top:60px}
+  .coach-head{padding:18px 22px 14px;border-bottom:1px solid #EEE}
+  .coach-head .who{display:flex;align-items:center;gap:9px;font-weight:750;font-size:15px}
+  .coach-head .who .dot{width:9px;height:9px;border-radius:50%;background:#3B29FF}
+  .coach-head .hint{font-size:12px;color:#8A8A8A;margin-top:6px}
+  .stream{flex:1;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:14px}
+  .msg{border-radius:10px;padding:13px 15px;font-size:13.5px;line-height:1.55}
+  .msg.q{background:#F4F3FF;border:1px solid #E4E0FF;color:#2A2A38}
+  .msg.q .lbl{font-size:10.5px;font-weight:750;letter-spacing:.5px;color:#3B29FF;text-transform:uppercase;margin-bottom:5px}
+  .msg.q .sel{font-style:italic;color:#555}
+  .msg.a{background:#FAFAFA;border:1px solid #ECECEC}
+  .msg.a .lbl{font-size:10.5px;font-weight:750;letter-spacing:.5px;color:#8A8A8A;text-transform:uppercase;margin-bottom:6px}
+  .msg.a p{margin:0 0 9px}.msg.a p:last-child{margin:0}
+  .msg.en{background:#FFFBF3;border:1px solid #F2E4C9}
+  .msg.en .lbl{color:#B26A00}
+  .thinking{display:inline-flex;gap:4px}.thinking i{width:6px;height:6px;border-radius:50%;background:#B9B3FF;animation:b 1s infinite}
+  .thinking i:nth-child(2){animation-delay:.15s}.thinking i:nth-child(3){animation-delay:.3s}
+  @keyframes b{0%,80%,100%{opacity:.3}40%{opacity:1}}
+  .coach-empty{color:#9A9A9A;font-size:13px;text-align:center;margin:auto;padding:26px;max-width:250px;line-height:1.6}
+  /* RIGHT — the text */
+  .reading{height:calc(100vh - 60px);overflow-y:auto;padding:34px 46px 90px}
+  .rd-inner{max-width:680px;margin:0 auto}
+  .work-head{margin-bottom:26px;border-bottom:1px solid #E0E0E0;padding-bottom:18px}
+  .work-head h1{font-size:25px;font-weight:750;line-height:1.25;letter-spacing:.2px}
+  .work-head .by{font-size:14px;color:#5B5B5B;margin-top:7px}
+  .work-head .sub{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:#8A8A8A}
+  .work-head .chip{background:#F1F0FF;color:#3B29FF;border-radius:20px;padding:3px 11px;font-weight:650}
+  .work-head .chip.lang{background:#FFF4E6;color:#B26A00}
+  .toggle{cursor:pointer;user-select:none;background:#fff;border:1px solid #D8D8D8;border-radius:20px;padding:4px 12px;font-weight:650;color:#1B1B1B}
+  .toggle.on{background:#3B29FF;border-color:#3B29FF;color:#fff}
+  .chunk{margin:0 0 20px;position:relative}
+  .chunk .ref{font-size:10.5px;font-weight:700;letter-spacing:.5px;color:#B0B0B0;text-transform:uppercase;margin-bottom:5px}
+  .chunk .body{font-size:16px;line-height:1.72;color:#232323;white-space:pre-wrap;font-family:Georgia,'Times New Roman',serif}
+  .chunk .en{margin-top:9px;padding:11px 14px;background:#FFFBF3;border-left:3px solid #E7C77E;border-radius:0 6px 6px 0;font-size:14.5px;line-height:1.6;color:#4A4033;white-space:pre-wrap}
+  /* selection popover */
+  .pop{position:absolute;z-index:80;background:#101010;border-radius:9px;padding:5px;display:none;gap:4px;box-shadow:0 6px 20px rgba(0,0,0,.28)}
+  .pop button{background:transparent;border:0;color:#fff;font-size:12.5px;font-weight:600;padding:6px 11px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .pop button:hover{background:#2A2A2A}
+  .loading,.err{padding:60px;text-align:center;color:#9A9A9A}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="nav">
+    <a class="brand" href="/dashboard"><span class="name">Apostles</span></a>
+    <div class="crumb"><a href="/library">Library</a><span class="sep">/</span><strong id="crumb-title">Reading…</strong></div>
+    <a class="signout" href="/logout">Sign out</a>
+  </header>
+
+  <div class="wrap">
+    <aside class="coach">
+      <div class="coach-head">
+        <div class="who"><span class="dot"></span> Barnabas</div>
+        <div class="hint">Highlight any passage on the right, then choose <b>Explain</b> or <b>Translate</b>.</div>
+      </div>
+      <div class="stream" id="stream">
+        <div class="coach-empty">Select a sentence or paragraph in the text to have it clarified or translated — grounded in the Fathers, never invented.</div>
+      </div>
+    </aside>
+
+    <main class="reading" id="reading">
+      <div class="loading">Opening the work…</div>
+    </main>
+  </div>
+</div>
+
+<div class="pop" id="pop">
+  <button data-act="explain">✦ Explain</button>
+  <button data-act="translate">⇄ Translate</button>
+</div>
+
+<script>
+const SOURCE_KEY = {{ source_key | tojson }};
+const WORK_SLUG  = {{ work_slug | tojson }};
+let WORK = null;
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function paras(t){return (t||'').split(/\n{2,}/).map(p=>`<p>${esc(p).replace(/\n/g,'<br>')}</p>`).join('')}
+
+async function load(){
+  let r;
+  try{ r = await fetch(`/api/library/read/${encodeURIComponent(SOURCE_KEY)}/${encodeURIComponent(WORK_SLUG)}`, {credentials:'same-origin'}); }
+  catch(e){ return fail('Could not reach the Library.'); }
+  if(r.status===403) return fail('This work is outside your school’s collection.');
+  if(!r.ok) return fail('This work could not be opened.');
+  WORK = await r.json();
+  render();
+}
+function fail(m){ document.getElementById('reading').innerHTML = `<div class="err">${esc(m)} <br><br><a href="/library">← Back to the Library</a></div>`; }
+
+function render(){
+  document.getElementById('crumb-title').textContent = WORK.title;
+  document.title = WORK.title + ' · Apostles';
+  const foreign = WORK.foreign;
+  let html = `<div class="rd-inner">
+    <div class="work-head">
+      <h1>${esc(WORK.title)}</h1>
+      <div class="by">${esc(WORK.father)}${WORK.era?` · ${esc(WORK.era)}`:''}</div>
+      <div class="sub">
+        <span class="chip">${WORK.n_chunks} passages</span>
+        ${foreign?`<span class="chip lang">${esc(WORK.language)}</span>
+          <span class="toggle" id="txAll">Translate all to English</span>`:''}
+        ${WORK.source_url?`<a href="${esc(WORK.source_url)}" target="_blank" rel="noopener">source ↗</a>`:''}
+      </div>
+    </div>`;
+  for(let i=0;i<WORK.chunks.length;i++){
+    const c = WORK.chunks[i];
+    html += `<div class="chunk" data-i="${i}">
+      ${c.ref?`<div class="ref">${esc(c.ref)}</div>`:''}
+      <div class="body">${esc(c.text)}</div>
+      <div class="en" id="en-${i}" style="display:none"></div>
+    </div>`;
+  }
+  html += `</div>`;
+  document.getElementById('reading').innerHTML = html;
+  if(foreign) document.getElementById('txAll').addEventListener('click', translateAll);
+}
+
+/* ---- selection popover ---- */
+const pop = document.getElementById('pop');
+let lastSel = '';
+document.getElementById('reading').addEventListener('mouseup', e=>{
+  const sel = window.getSelection();
+  const txt = (sel?sel.toString():'').trim();
+  if(txt.length < 3 || !sel.rangeCount){ pop.style.display='none'; return; }
+  lastSel = txt;
+  const rect = sel.getRangeAt(0).getBoundingClientRect();
+  pop.style.display='flex';
+  pop.style.top = (window.scrollY + rect.top - pop.offsetHeight - 8) + 'px';
+  pop.style.left = (window.scrollX + rect.left + rect.width/2 - pop.offsetWidth/2) + 'px';
+});
+document.addEventListener('mousedown', e=>{ if(!pop.contains(e.target)) pop.style.display='none'; });
+pop.querySelectorAll('button').forEach(b=> b.addEventListener('click', ()=>{
+  pop.style.display='none'; const t = lastSel;
+  if(b.dataset.act==='explain') explain(t); else translateSel(t);
+}));
+
+/* ---- Barnabas stream ---- */
+const stream = document.getElementById('stream');
+function clearEmpty(){ const e = stream.querySelector('.coach-empty'); if(e) e.remove(); }
+function addQ(label, text){
+  clearEmpty();
+  const d=document.createElement('div'); d.className='msg q';
+  d.innerHTML=`<div class="lbl">${esc(label)}</div><div class="sel">“${esc(text.slice(0,240))}${text.length>240?'…':''}”</div>`;
+  stream.appendChild(d); stream.scrollTop=stream.scrollHeight;
+}
+function addPending(cls){
+  const d=document.createElement('div'); d.className='msg '+cls;
+  d.innerHTML=`<div class="lbl">${cls==='en'?'English':'Barnabas'}</div><div class="thinking"><i></i><i></i><i></i></div>`;
+  stream.appendChild(d); stream.scrollTop=stream.scrollHeight; return d;
+}
+
+async function explain(text){
+  addQ('Explain', text);
+  const box = addPending('a');
+  try{
+    const r = await fetch('/api/library/explain',{method:'POST',credentials:'same-origin',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({passage:text, work_title:WORK.title, father:WORK.father})});
+    const j = await r.json();
+    box.innerHTML = r.ok
+      ? `<div class="lbl">Barnabas</div>${paras(j.answer)}`
+      : `<div class="lbl">Barnabas</div><p>${r.status===503?'The study assistant is busy — try again in a moment.':'Sorry, I could not explain that just now.'}</p>`;
+  }catch(e){ box.innerHTML = `<div class="lbl">Barnabas</div><p>Connection lost — try again.</p>`; }
+  stream.scrollTop=stream.scrollHeight;
+}
+async function translateSel(text){
+  addQ('Translate', text);
+  const box = addPending('en');
+  try{
+    const r = await fetch('/api/library/translate',{method:'POST',credentials:'same-origin',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({text:text, language:WORK.language})});
+    const j = await r.json();
+    box.innerHTML = r.ok ? `<div class="lbl">English</div>${paras(j.english)}`
+      : `<div class="lbl">English</div><p>Could not translate that just now.</p>`;
+  }catch(e){ box.innerHTML = `<div class="lbl">English</div><p>Connection lost — try again.</p>`; }
+  stream.scrollTop=stream.scrollHeight;
+}
+
+/* inline whole-work translation, chunk by chunk */
+let txState = false;
+async function translateAll(){
+  const btn = document.getElementById('txAll');
+  txState = !txState; btn.classList.toggle('on', txState);
+  btn.textContent = txState ? 'Hide English' : 'Translate all to English';
+  for(let i=0;i<WORK.chunks.length;i++){
+    const en = document.getElementById('en-'+i);
+    if(!txState){ en.style.display='none'; continue; }
+    if(en.dataset.done){ en.style.display='block'; continue; }
+    en.style.display='block'; en.innerHTML='<span class="thinking"><i></i><i></i><i></i></span>';
+    try{
+      const r = await fetch('/api/library/translate',{method:'POST',credentials:'same-origin',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({text:WORK.chunks[i].text, language:WORK.language})});
+      const j = await r.json();
+      en.textContent = r.ok ? j.english : '(translation unavailable)';
+      en.dataset.done='1';
+    }catch(e){ en.textContent='(translation unavailable)'; }
+    if(!txState){ en.style.display='none'; break; }
+  }
+}
+load();
+</script>
+</body>
+</html>

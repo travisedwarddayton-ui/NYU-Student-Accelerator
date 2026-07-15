@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/static/dark.js" defer></script>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Library · Apostles</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{background:#EDEDED}
+  body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#1B1B1B;font-size:14px;line-height:1.4;-webkit-font-smoothing:antialiased}
+  a{color:#3B29FF;text-decoration:none}
+  a:hover{color:#2A1BD6}
+  .app{min-height:100vh;background:#EDEDED;display:flex;flex-direction:column}
+  header.nav{background:#fff;border-bottom:1px solid #E2E2E2;display:flex;align-items:center;gap:36px;padding:0 28px;height:64px;position:sticky;top:0;z-index:50}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand .brandlogo{height:40px;width:auto;max-width:132px;object-fit:contain;display:block}
+  .brand .wm{display:flex;flex-direction:column;line-height:1}
+  .brand .name{font-size:22px;font-weight:800;letter-spacing:1.5px;color:#101010;text-transform:uppercase}
+  .brand .sub{font-size:10px;font-weight:600;color:#5B5B5B;margin-top:3px}
+  nav.links{display:flex;align-items:center;gap:28px;font-size:15px}
+  nav.links a{color:#1B1B1B;font-weight:500;display:inline-flex;align-items:center;gap:5px}
+  nav.links a.active{color:#3B29FF;font-weight:600}
+  nav.links a:hover{color:#3B29FF}
+  .signout{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:500;color:#5B5B5B;white-space:nowrap;margin-left:auto}
+  .signout:hover{color:#C0392B}
+  .page{padding:30px 28px 70px;max-width:1120px;margin:0 auto;width:100%}
+  .page-head{margin:0 0 6px}
+  .page-head h1{font-size:26px;font-weight:700;letter-spacing:.2px}
+  .page-head p{color:#5B5B5B;font-size:14px;margin-top:6px;max-width:640px}
+  .stat{font-size:12.5px;font-weight:700;letter-spacing:.6px;color:#3B29FF;text-transform:uppercase;margin-top:14px}
+  .trad{margin-top:34px}
+  .trad-head{display:flex;align-items:baseline;gap:12px;border-bottom:2px solid #DDD;padding-bottom:8px;margin-bottom:18px}
+  .trad-head h2{font-size:15px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:#101010}
+  .trad-head .n{font-size:12px;color:#8A8A8A;font-weight:600}
+  .father{margin:0 0 26px}
+  .father h3{font-size:16px;font-weight:700;color:#1B1B1B;display:flex;align-items:baseline;gap:9px}
+  .father h3 .era{font-size:11.5px;font-weight:600;color:#9A9A9A;letter-spacing:.3px}
+  .works{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:12px;margin-top:11px}
+  .shelfnav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px;position:sticky;top:0;z-index:5;
+    background:rgba(250,250,252,.95);backdrop-filter:blur(6px);padding:10px 0}
+  .shelfnav a{font-size:12px;font-weight:700;color:#3B29FF;border:1px solid #DFDBFF;border-radius:20px;
+    padding:6px 13px;text-decoration:none;background:#fff;white-space:nowrap}
+  .shelfnav a span{color:#9A94D9;font-weight:600;margin-left:4px}
+  .shelfnav a:hover{background:#F4F2FF}
+  .trad.ctx .trad-head h2{color:#6B6B7B}
+  .ctxtag{font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#8A5A06;
+    background:#FBEBC2;border-radius:10px;padding:3px 9px}
+  .shelfnote{font-size:12.5px;color:#8A8A8A;margin:4px 0 6px}
+  .subtrad{font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#3B29FF;
+    margin:16px 0 2px;padding-top:10px;border-top:1px dashed #E6E3FF}
+  .work{background:#fff;border:1px solid #E0E0E0;border-radius:8px;padding:15px 16px;display:flex;flex-direction:column;gap:9px;transition:border-color .12s,box-shadow .12s}
+  .work:hover{border-color:#3B29FF;box-shadow:0 3px 14px rgba(59,41,255,.08)}
+  .work .t{font-size:14.5px;font-weight:650;color:#1B1B1B;line-height:1.3}
+  .work .meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:#8A8A8A}
+  .chip{background:#F1F0FF;color:#3B29FF;border-radius:20px;padding:2px 9px;font-weight:650;letter-spacing:.2px}
+  .chip.lang{background:#FFF4E6;color:#B26A00}
+  .read{margin-top:2px;font-size:12.5px;font-weight:700;color:#3B29FF;display:inline-flex;align-items:center;gap:5px}
+  .empty{background:#fff;border:1px dashed #CFCFCF;border-radius:10px;padding:40px 26px;text-align:center;color:#7A7A7A;margin-top:26px}
+  .empty b{color:#1B1B1B}
+  .skel{color:#9A9A9A;margin-top:30px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="nav">
+    <a class="brand" href="/dashboard">
+      {% if institution and institution.logo_url %}
+      <img class="brandlogo" src="{{ institution.logo_url }}" alt="{{ institution.name or student.school or 'School' }}" />
+      {% else %}
+      <svg width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M8 10v12a12 12 0 0 0 24 0V10" stroke="#3B29FF" stroke-width="5" stroke-linecap="round"/><circle cx="20" cy="14" r="4" fill="#3B29FF"/></svg>
+      {% endif %}
+      <span class="wm"><span class="name">Apostles</span><span class="sub">{{ student.school or 'Student Accelerator' }}</span></span>
+    </a>
+    <nav class="links">
+      <a href="/dashboard">Dashboard</a>
+      <a href="/courses">Courses</a>
+      <a href="/library" class="active">Library</a>
+    </nav>
+    <a class="signout" href="/logout" title="Sign out">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Sign out
+    </a>
+  </header>
+
+  <div class="page">
+    <div class="page-head">
+      <h1>The Library</h1>
+      <p>The Church Fathers, in their own words — grounded, cited, and searchable. Works appear here as they are digitised and indexed. Open one to read it alongside Barnabas.</p>
+      <div class="stat" id="stat">Loading the shelves…</div>
+    </div>
+    <div id="shelf"><div class="skel">Gathering the Fathers…</div></div>
+  </div>
+</div>
+
+<script>
+const traditionAccent = {eastern_orthodox:'#8A1538', roman_catholic:'#7A5C00'};
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+async function load(){
+  let data;
+  try { const r = await fetch('/api/library/data', {credentials:'same-origin'});
+        if(!r.ok) throw new Error(r.status); data = await r.json(); }
+  catch(e){ document.getElementById('shelf').innerHTML =
+    '<div class="empty">The Library could not be loaded. <b>Please try again.</b></div>';
+    document.getElementById('stat').textContent=''; return; }
+
+  const shelves = data.shelves || [];
+  const total = data.total_works || 0;
+  document.getElementById('stat').textContent =
+    total ? (total + (total===1?' work':' works') + ' ready to read') : '';
+
+  if(!total){
+    document.getElementById('shelf').innerHTML =
+      '<div class="empty"><b>The shelves are being filled.</b><br>Works appear here the moment they finish indexing. Check back shortly.</div>';
+    return;
+  }
+
+  // shelf jump-nav so 1,200+ works are navigable at a glance
+  const nav = document.createElement('nav'); nav.className='shelfnav';
+  nav.innerHTML = shelves.filter(sh=>sh.n_works).map(sh=>
+    `<a href="#shelf-${esc(sh.shelf)}">${esc(sh.label)} <span>${sh.n_works}</span></a>`).join('');
+  const shelf = document.getElementById('shelf');
+  shelf.innerHTML = '';
+  shelf.appendChild(nav);
+
+  for(const sh of shelves){
+    if(!sh.n_works) continue;
+    const sec = document.createElement('section');
+    sec.className='trad'+(sh.context?' ctx':''); sec.id='shelf-'+sh.shelf;
+    sec.innerHTML = `<div class="trad-head"><h2>${esc(sh.label)}</h2>`+
+                    `<span class="n">${sh.n_works} ${sh.n_works===1?'work':'works'}</span>`+
+                    (sh.context?'<span class="ctxtag">context — never authority</span>':'')+`</div>`+
+                    (sh.note?`<p class="shelfnote">${esc(sh.note)}</p>`:'');
+    for(const g of sh.groups){
+      if(g.label){
+        const gh = document.createElement('div'); gh.className='subtrad';
+        gh.textContent = g.label; sec.appendChild(gh);
+      }
+      for(const f of g.fathers){
+        const fd = document.createElement('div'); fd.className='father';
+        fd.innerHTML = `<h3>${esc(f.name)}${f.era?` <span class="era">${esc(f.era)}</span>`:''}</h3>`;
+        const grid = document.createElement('div'); grid.className='works';
+        for(const w of f.works){
+          const a = document.createElement('a'); a.className='work';
+          a.href = `/library/${encodeURIComponent(w.source_key)}/${encodeURIComponent(w.slug)}`;
+          a.innerHTML =
+            `<div class="t">${esc(w.title)}</div>`+
+            `<div class="meta"><span class="chip">${w.n_chunks} passages</span>`+
+            (w.foreign?`<span class="chip lang">${esc(w.language)}</span>`:'')+`</div>`+
+            `<span class="read">Read →</span>`;
+          grid.appendChild(a);
+        }
+        fd.appendChild(grid); sec.appendChild(fd);
+      }
+    }
+    shelf.appendChild(sec);
+  }
+}
+load();
+</script>
+</body>
+</html>

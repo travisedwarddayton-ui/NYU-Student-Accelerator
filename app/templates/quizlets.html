@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Quizlets · Apostles</title>
+{% include "_theme.html" %}
+<style>
+  .page{padding:26px 24px 60px;max-width:1160px;margin:0 auto;width:100%}
+  .page-head{margin:0 0 6px}
+  .page-head h1{font-size:22px;font-weight:700;color:#1B1B1B}
+  .page-sub{color:#5B5B5B;font-size:13.5px;margin:0 0 22px}
+  .loading{color:#9A9A9A;font-size:13px;padding:26px 4px}
+  .dot{display:inline-block;animation:blink 1.2s infinite;color:#3B29FF}
+  .dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+  @keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:1}}
+  .notice{background:#FEF3C7;color:#92600A;border-radius:9px;padding:12px 15px;font-size:13.5px;line-height:1.5;margin:8px 0}
+  /* deck picker */
+  .decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+  .deck{background:#fff;border:1px solid #DFDFDF;border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:9px;
+    cursor:pointer;text-align:left;font-family:inherit;transition:border-color .12s;touch-action:manipulation}
+  @media(hover:hover){ .deck:hover{border-color:#3B29FF} }
+  .deck .code{font-size:11px;font-weight:800;letter-spacing:.8px;color:#3B29FF;text-transform:uppercase}
+  .deck .ttl{font-size:15.5px;font-weight:700;color:#1B1B1B;line-height:1.3}
+  .deck .meta{font-size:12px;color:#8A8A8A}
+  .deck .acc{height:6px;border-radius:4px;background:#EFEFEF;overflow:hidden}
+  .deck .acc i{display:block;height:100%;background:#22A55B;border-radius:4px}
+  .deck .play{margin-top:2px;align-self:flex-start;background:#3B29FF;color:#fff;border-radius:8px;padding:8px 16px;font-size:12.5px;font-weight:700}
+  /* deck view */
+  .deckbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px}
+  .deckbar .back{border:1px solid #DFDFDF;background:#fff;border-radius:8px;padding:8px 13px;font:inherit;font-size:12.5px;font-weight:600;color:#5B5B5B;cursor:pointer}
+  .deckbar h2{font-size:17px;font-weight:700;flex:1;min-width:160px}
+  .score{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid #DFDFDF;border-radius:20px;padding:7px 14px;font-size:12.5px;font-weight:700}
+  .score .ok{color:#1F9D55}.score .bad{color:#D64545}
+  .newset{border:none;background:#F1F0FF;color:#3B29FF;border-radius:8px;padding:8px 13px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+  /* scope picker: whole course or one week/lesson */
+  .scopes{display:flex;flex-direction:column;gap:9px;max-width:620px;margin:0 auto}
+  .scope{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #DFDFDF;border-radius:12px;
+    padding:14px 16px;font:inherit;font-size:13.5px;text-align:left;cursor:pointer;touch-action:manipulation}
+  @media(hover:hover){ .scope:not(:disabled):hover{border-color:#3B29FF} }
+  .scope:disabled{opacity:.45;cursor:default}
+  .scope .t{flex:1;font-weight:600;color:#1B1B1B;line-height:1.35}
+  .scope .m{font-size:11.5px;color:#8A8A8A;white-space:nowrap}
+  .scope.all .t{color:#3B29FF}
+  /* ── study mode: ONE flashcard at a time, real card proportions ── */
+  .stage{max-width:620px;margin:0 auto}
+  .prow{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:#8A8A8A;margin:4px 0 7px}
+  .prow b{color:#3B29FF;font-weight:700}
+  .pbar{height:4px;border-radius:3px;background:#ECECF3;overflow:hidden}
+  .pbar i{display:block;height:100%;background:#3B29FF;border-radius:3px;transition:width .3s}
+  .fcard{position:relative;background:#fff;border:1px solid #E4E4EE;border-radius:18px;
+    box-shadow:0 2px 6px rgba(20,20,45,.06), 0 14px 34px rgba(20,20,45,.09);
+    min-height:270px;max-height:56vh;display:flex;align-items:center;justify-content:center;
+    padding:30px 34px 40px;margin:16px 0 18px;overflow-y:auto}
+  .fcard .q{font-family:Georgia,'Times New Roman',serif;font-size:19px;line-height:1.65;
+    text-align:center;color:#17171F}
+  .fcard .src{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:10.5px;color:#A5A5B2}
+  .fcard.ok{border-color:#22A55B;box-shadow:0 2px 6px rgba(34,165,91,.12), 0 14px 34px rgba(34,165,91,.14)}
+  .fcard.bad{border-color:#D64545;box-shadow:0 2px 6px rgba(214,69,69,.10), 0 14px 34px rgba(214,69,69,.12)}
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .choice{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;background:#fff;border:1px solid #E4E4EE;
+    border-radius:12px;padding:13px 14px;font:inherit;font-size:13.5px;line-height:1.45;color:#2A2A2A;cursor:pointer;touch-action:manipulation}
+  @media(hover:hover){ .choice:not(:disabled):hover{border-color:#3B29FF;background:#F6F5FF} }
+  .choice .k{flex:0 0 auto;font-weight:800;color:#3B29FF}
+  .choice:disabled{cursor:default;opacity:.95}
+  .choice.right{background:#22A55B!important;border-color:#22A55B!important;color:#fff}
+  .choice.right .k{color:#fff}
+  .choice.wrong{background:#D64545!important;border-color:#D64545!important;color:#fff}
+  .choice.wrong .k{color:#fff}
+  .verdict{display:none;gap:9px;align-items:baseline;font-size:13.5px;line-height:1.55;margin-top:14px;
+    background:#F8F8FC;border:1px solid #E4E4EE;border-radius:12px;padding:12px 14px}
+  .verdict.on{display:flex}
+  .verdict b{flex:0 0 auto}
+  .verdict.ok b{color:#1F9D55}.verdict.bad b{color:#D64545}
+  .navrow{display:flex;align-items:center;justify-content:space-between;margin-top:14px;gap:10px}
+  .navbtn{border:1px solid #DFDFDF;background:#fff;border-radius:10px;padding:10px 16px;font:inherit;font-size:13px;
+    font-weight:700;color:#5B5B5B;cursor:pointer;touch-action:manipulation}
+  .navbtn:disabled{opacity:.35;cursor:default}
+  .navbtn.go{background:#3B29FF;border-color:#3B29FF;color:#fff}
+  .fin{background:#fff;border:1px solid #DFDFDF;border-radius:16px;padding:20px;margin-top:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;max-width:620px;margin-left:auto;margin-right:auto}
+  .fin .big{font-size:17px;font-weight:800}
+  @media(max-width:720px){
+    .page{padding:16px 14px calc(84px + env(safe-area-inset-bottom))}
+    .fcard{min-height:210px;max-height:46vh;padding:22px 18px 34px;border-radius:16px}
+    .fcard .q{font-size:17px}
+    .choices{grid-template-columns:1fr;gap:9px}
+    .choice{padding:14px;min-height:48px}          /* comfortable thumb targets */
+    .deckbar h2{font-size:15px}
+    /* keep Previous/Continue under the thumb, above the home indicator */
+    .navrow{position:fixed;left:0;right:0;bottom:0;margin:0;z-index:20;
+      padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+      background:rgba(255,255,255,.94);backdrop-filter:blur(8px);
+      border-top:1px solid #E8E8EF}
+    .navbtn{min-height:46px;flex:1}
+    .navbtn.go{flex:2}
+  }
+</style>
+</head>
+<body>
+<div class="ap-shell">
+  {% include "_topnav.html" %}
+
+  <div class="page">
+    <div id="home">
+      <div class="page-head"><h1>Quizlets</h1></div>
+      <p class="page-sub">Study decks written from your own course material — tap a tile, pick an answer. Green means you had it; red means look again.</p>
+      <div id="decks" class="decks"></div>
+      <div id="decks-loading" class="loading">Loading your decks <span class="dot">●</span><span class="dot">●</span><span class="dot">●</span></div>
+    </div>
+
+    <div id="deckview" style="display:none">
+      <div class="deckbar">
+        <button class="back" id="back">← Decks</button>
+        <h2 id="deck-title"></h2>
+        <span class="score" id="score"><span class="ok" id="s-ok">0</span>/<span id="s-all">0</span> correct</span>
+        <button class="newset" id="newset">↻ New set</button>
+      </div>
+      <div id="deck-msg"></div>
+      <div class="scopes" id="scopes" style="display:none"></div>
+      <div class="stage" id="stage" style="display:none">
+        <div class="prow"><span><b id="p-cur">1</b> of <span id="p-all">0</span></span><span id="p-hint">pick your answer</span></div>
+        <div class="pbar"><i id="p-fill" style="width:0%"></i></div>
+        <div class="fcard" id="fcard"><div class="q" id="f-q"></div><div class="src" id="f-src"></div></div>
+        <div class="choices" id="f-choices"></div>
+        <div class="verdict" id="f-verdict"></div>
+        <div class="navrow">
+          <button class="navbtn" id="nav-prev">← Previous</button>
+          <button class="navbtn go" id="nav-next" style="display:none">Continue →</button>
+        </div>
+      </div>
+      <div id="fin" class="fin" style="display:none"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+const $=id=>document.getElementById(id);
+let CUR=null, TOTAL=0, ANSWERED=0, CORRECT=0;
+
+// ── deck picker ──
+async function loadDecks(){
+  try{
+    const d=await fetch('/api/quizlets/decks',{credentials:'same-origin'}).then(r=>r.json());
+    $('decks-loading').style.display='none';
+    const decks=d.decks||[];
+    if(!decks.length){ $('decks').innerHTML='<div class="notice">No current courses yet — once your courses sync, each one gets a deck here.</div>'; return; }
+    $('decks').innerHTML=decks.map(k=>{
+      const st=k.stats||{}, acc=st.attempts?Math.round(100*st.correct/st.attempts):null;
+      return '<button class="deck" data-off="'+esc(k.offering_id)+'" data-title="'+esc(k.title||'')+'">'
+        +'<span class="code">'+esc(k.code||'Course')+'</span>'
+        +'<span class="ttl">'+esc(k.title||'Untitled course')+'</span>'
+        +'<span class="meta">'+(k.cards?k.cards+' cards':'deck writes itself from the course material')
+        +(st.attempts?' · '+st.attempts+' answered · '+acc+'% right':'')+'</span>'
+        +(acc!==null?'<span class="acc"><i style="width:'+acc+'%"></i></span>':'')
+        +'<span class="play">'+(st.attempts?'Play again':'Play')+'</span></button>';
+    }).join('');
+    document.querySelectorAll('.deck').forEach(b=>b.addEventListener('click',()=>openCourse(b.dataset.off,b.dataset.title)));
+  }catch(e){ $('decks-loading').innerHTML='Could not load decks — please refresh.'; }
+}
+
+// ── scope picker: whole course or one week/lesson ──
+let LESSON=null, CTITLE='';
+async function openCourse(off,title){
+  CUR=off; CTITLE=title||'Deck'; LESSON=null;
+  $('home').style.display='none'; $('deckview').style.display='';
+  $('deck-title').textContent=CTITLE;
+  $('fin').style.display='none'; $('stage').style.display='none'; $('scopes').style.display='none';
+  $('deck-msg').innerHTML='<div class="loading">Loading study scopes <span class="dot">●</span><span class="dot">●</span><span class="dot">●</span></div>';
+  let sc;
+  try{ sc=await fetch('/api/quizlets/deck/'+encodeURIComponent(off)+'/scopes',{credentials:'same-origin'}).then(r=>r.json()); }
+  catch(e){ sc={scopes:[]}; }
+  $('deck-msg').innerHTML='';
+  const weeks=(sc.scopes||[]);
+  if(!weeks.length){ openDeck(off,CTITLE); return; }   // no lessons → whole-course deck
+  $('scopes').style.display='';
+  $('scopes').innerHTML='<button class="scope all" data-lid=""><span class="t">Whole course</span><span class="m">everything ingested</span></button>'
+    + weeks.map(w=>'<button class="scope" data-lid="'+esc(w.lesson_id)+'" '+(w.quizzable?'':'disabled')+'>'
+        +'<span class="t">'+esc(w.title)+'</span>'
+        +'<span class="m">'+(w.quizzable?'quiz this unit':'no readable material yet')+'</span></button>').join('');
+  document.querySelectorAll('.scope').forEach(b=>b.addEventListener('click',()=>{
+    LESSON=b.dataset.lid||null;
+    openDeck(CUR, LESSON ? (CTITLE+' — '+b.querySelector('.t').textContent) : CTITLE);
+  }));
+}
+
+// ── deck play ──
+async function openDeck(off,title,refresh){
+  CUR=off; ANSWERED=0; CORRECT=0;
+  $('home').style.display='none'; $('deckview').style.display='';
+  $('deck-title').textContent=title||'Deck';
+  $('fin').style.display='none'; $('stage').style.display='none'; $('scopes').style.display='none'; updateScore(0);
+  $('deck-msg').innerHTML='<div class="loading">Writing your quiz from the course material <span class="dot">●</span><span class="dot">●</span><span class="dot">●</span></div>';
+  let d;
+  try{ d=await fetch('/api/quizlets/deck/'+encodeURIComponent(off)+'?x=1'+(refresh?'&refresh=1':'')+(LESSON?'&lesson='+encodeURIComponent(LESSON):''),{credentials:'same-origin'}).then(r=>r.json()); }
+  catch(e){ $('deck-msg').innerHTML='<div class="notice">Request failed. Please try again.</div>'; return; }
+  if(d.error==='generation_model_down'){ $('deck-msg').innerHTML='<div class="notice">The answer model isn\'t loaded right now — try again in a minute.</div>'; return; }
+  if(!(d.cards||[]).length){ $('deck-msg').innerHTML='<div class="notice">No readable material is ingested for this course yet, so there\'s nothing to quiz on. Sync the course materials first.</div>'; return; }
+  $('deck-msg').innerHTML='';
+  CARDS=d.cards; STATE=CARDS.map(()=>null); IDX=0;
+  TOTAL=CARDS.length; updateScore();
+  $('stage').style.display=''; $('p-all').textContent=TOTAL;
+  renderCard();
+}
+
+// ── one flashcard at a time ──
+let CARDS=[], STATE=[], IDX=0;
+function renderCard(){
+  const c=CARDS[IDX], st=STATE[IDX];
+  $('p-cur').textContent=IDX+1;
+  $('p-fill').style.width=Math.round(100*(IDX+(st?1:0))/TOTAL)+'%';
+  $('f-q').textContent=c.q;
+  $('f-src').textContent=c.source?('from '+c.source):'';
+  const card=$('fcard'); card.classList.remove('ok','bad');
+  $('f-choices').innerHTML=c.choices.map((ch,j)=>
+    '<button class="choice" data-j="'+j+'"><span class="k">'+String.fromCharCode(65+j)+'</span><span>'+esc(ch)+'</span></button>').join('');
+  const v=$('f-verdict'); v.className='verdict'; v.innerHTML='';
+  $('p-hint').textContent='pick your answer';
+  if(st){ paintGraded(st); }
+  document.querySelectorAll('#f-choices .choice').forEach(b=>b.addEventListener('click',()=>answer(b)));
+  $('nav-prev').disabled = IDX===0;
+  $('nav-next').style.display = st ? '' : 'none';
+  $('nav-next').textContent = (IDX+1>=TOTAL) ? 'Finish' : 'Continue →';
+}
+function paintGraded(st){
+  const btns=document.querySelectorAll('#f-choices .choice');
+  btns.forEach(x=>x.disabled=true);
+  btns[st.answer] && btns[st.answer].classList.add('right');
+  if(!st.correct && btns[st.chose]) btns[st.chose].classList.add('wrong');
+  $('fcard').classList.add(st.correct?'ok':'bad');
+  const v=$('f-verdict');
+  v.className='verdict on '+(st.correct?'ok':'bad');
+  v.innerHTML='<b>'+(st.correct?'✓ Correct':'✗ Not quite')+'</b><span>'+esc(st.why||'')
+    +(st.source?' <em style="color:#8A8A8A">('+esc(st.source)+')</em>':'')+'</span>';
+  $('p-hint').textContent = st.correct?'nice — keep going':'worth a second look';
+  $('nav-next').style.display='';
+}
+async function answer(btn){
+  if(STATE[IDX]) return;
+  document.querySelectorAll('#f-choices .choice').forEach(x=>x.disabled=true);
+  let g;
+  try{
+    g=await fetch('/api/quizlets/attempt',{method:'POST',credentials:'same-origin',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({offering_id:CUR,qid:CARDS[IDX].qid,choice:+btn.dataset.j,lesson_id:LESSON})}).then(r=>{
+        if(!r.ok) throw new Error(r.status); return r.json();});
+  }catch(e){
+    document.querySelectorAll('#f-choices .choice').forEach(x=>x.disabled=false);
+    const v=$('f-verdict'); v.className='verdict on';
+    v.innerHTML='<b>!</b><span>Could not record that — tap your answer again.</span>';
+    return;
+  }
+  STATE[IDX]={answer:g.answer, chose:+btn.dataset.j, correct:!!g.correct,
+              why:g.why||'', source:g.source||''};
+  if(g.correct) CORRECT++;
+  ANSWERED++; updateScore();
+  paintGraded(STATE[IDX]);
+  $('p-fill').style.width=Math.round(100*(IDX+1)/TOTAL)+'%';
+}
+function nextCard(){
+  if(IDX+1>=TOTAL){ finish(); return; }
+  IDX++; renderCard();
+}
+function finish(){
+  const pct=Math.round(100*CORRECT/TOTAL);
+  $('stage').style.display='none';
+  $('fin').style.display='flex';
+  $('fin').innerHTML='<span class="big">'+CORRECT+'/'+TOTAL+' — '+pct+'%</span>'
+    +'<span style="color:#5B5B5B">'+(pct>=80?'Strong. Ask for a new set to go deeper.':'Worth another pass — replay or deal a new set.')+'</span>'
+    +'<button class="newset" onclick="openDeck(CUR,document.getElementById(\'deck-title\').textContent,1)">↻ New set</button>';
+}
+$('nav-prev').addEventListener('click',()=>{ if(IDX>0){ IDX--; renderCard(); } });
+$('nav-next').addEventListener('click',nextCard);
+document.addEventListener('keydown',e=>{
+  if($('deckview').style.display==='none'||$('stage').style.display==='none') return;
+  if(!STATE[IDX] && /^[1-4]$/.test(e.key)){ const b=document.querySelectorAll('#f-choices .choice')[+e.key-1]; if(b&&!b.disabled) b.click(); }
+  else if(!STATE[IDX] && /^[a-dA-D]$/.test(e.key)){ const b=document.querySelectorAll('#f-choices .choice')[e.key.toLowerCase().charCodeAt(0)-97]; if(b&&!b.disabled) b.click(); }
+  else if(STATE[IDX] && (e.key==='Enter'||e.key===' '||e.key==='ArrowRight')){ e.preventDefault(); nextCard(); }
+  else if(e.key==='ArrowLeft' && IDX>0){ IDX--; renderCard(); }
+});
+
+function updateScore(){ $('s-ok').textContent=CORRECT; $('s-all').textContent=ANSWERED; }
+
+$('back').addEventListener('click',()=>{
+  if($('stage').style.display!=='none'||$('fin').style.display!=='none'){ openCourse(CUR,CTITLE); return; }
+  $('deckview').style.display='none'; $('home').style.display=''; loadDecks();
+});
+$('newset').addEventListener('click',()=>{ if(confirm('Deal a brand-new set for this course?')) openDeck(CUR,$('deck-title').textContent,1); });
+loadDecks();
+</script>
+</body>
+</html>

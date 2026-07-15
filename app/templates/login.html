@@ -1,0 +1,447 @@
+{% extends "base.html" %}
+{% block title %}Apostles — Sign In{% endblock %}
+{% block body_class %}login-body{% endblock %}
+
+{% block chrome %}{% endblock %}
+{% block main_class %}login-main{% endblock %}
+
+{% block content %}
+<div class="login-scene">
+    <!-- Floating orbs (background decoration) -->
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+
+    <div class="login-card">
+        <div class="login-brand">
+            <h1 class="brand-mark">apostles</h1>
+            <p class="brand-tagline">Your AI campus assistant</p>
+        </div>
+
+        <!-- Step indicator -->
+        <div class="steps">
+            <div class="step active" data-step="1"><span>1</span></div>
+            <div class="step-line"></div>
+            <div class="step" data-step="2"><span>2</span></div>
+            <div class="step-line"></div>
+            <div class="step" data-step="3"><span>3</span></div>
+        </div>
+
+        <!-- Step 1: Populi school address -->
+        <div id="step-1" class="step-panel active">
+            <h2>Find your school on Populi</h2>
+            <p class="step-sub">Enter your school's Populi address.</p>
+            <div class="field populi-field">
+                <input
+                    type="text"
+                    id="populi-sub"
+                    class="input populi-sub-input"
+                    placeholder="yourschool"
+                    autocomplete="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    oninput="onPopuliInput()"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault();goStep(2)}"
+                />
+                <span class="populi-suffix">.populiweb.com</span>
+            </div>
+            <p class="step-sub populi-hint" id="populi-hint">
+                That's the web address you use to sign in to Populi.
+            </p>
+            <input type="hidden" id="uni-domain" />
+            <input type="hidden" id="uni-portal-url" />
+            <button class="btn-next" id="btn-step1" onclick="goStep(2)" disabled>Continue</button>
+        </div>
+
+        <!-- Step 2: Populi username -->
+        <div id="step-2" class="step-panel">
+            <h2>Enter your Populi username</h2>
+            <p class="step-sub" id="uni-name-display"></p>
+            <div class="field">
+                <input
+                    type="text"
+                    id="username"
+                    class="input"
+                    placeholder="Username or email"
+                    autocomplete="username"
+                    autocapitalize="none"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault();goStep(3)}"
+                />
+            </div>
+            <div class="step-nav">
+                <button class="btn-back" onclick="goStep(1)">Back</button>
+                <button class="btn-next" onclick="goStep(3)">Continue</button>
+            </div>
+        </div>
+
+        <!-- Step 3: Password + Login -->
+        <div id="step-3" class="step-panel">
+            <h2>Enter your password</h2>
+            <p class="step-sub" id="username-display"></p>
+            <div class="field">
+                <input
+                    type="password"
+                    id="password"
+                    class="input"
+                    placeholder="Portal password"
+                    autocomplete="current-password"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault();doLogin()}"
+                />
+            </div>
+            <div id="login-error" class="login-error"></div>
+            <div class="step-nav">
+                <button class="btn-back" onclick="goStep(2)">Back</button>
+                <button class="btn-next btn-login" id="btn-login" onclick="doLogin()">
+                    <span class="btn-label">Sign in</span>
+                    <span class="btn-spinner" style="display:none"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Step MFA: Awaiting multi-factor authentication -->
+        <div id="step-mfa" class="step-panel">
+            <div class="mfa-prompt">
+                <div class="mfa-shield"></div>
+            </div>
+            <h2>Verify your identity</h2>
+            <p class="step-sub" id="mfa-message">
+                Check your authenticator app or Duo to approve the sign-in request, then click the button below.
+            </p>
+            <div id="mfa-error" class="login-error"></div>
+
+            <!-- Push branch: shown when mfa_type === 'push' (default). Student approves on phone, clicks button. -->
+            <div id="mfa-push-controls">
+                <button class="btn-next btn-login" id="btn-mfa-confirm" onclick="doConfirm()">
+                    <span class="btn-label">I've signed in</span>
+                    <span class="btn-spinner" style="display:none"></span>
+                </button>
+            </div>
+
+            <!-- SMS branch: shown when mfa_type === 'sms_code'. Student types the SMS passcode. -->
+            <div id="mfa-sms-controls" style="display:none">
+                <div class="field">
+                    <input type="text" inputmode="numeric" autocomplete="one-time-code"
+                           id="mfa-sms-code" class="input" placeholder="Enter the 7-digit code"
+                           maxlength="10"
+                           onkeydown="if(event.key==='Enter'){event.preventDefault();doSubmitSmsCode()}" />
+                </div>
+                <button class="btn-next btn-login" id="btn-mfa-sms-submit" onclick="doSubmitSmsCode()">
+                    <span class="btn-label">Verify code</span>
+                    <span class="btn-spinner" style="display:none"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Step Done: Success / connecting -->
+        <div id="step-done" class="step-panel">
+            <div class="done-anim">
+                <div class="pulse-ring"></div>
+                <div class="pulse-dot"></div>
+            </div>
+            <h2 id="done-title">Connecting to your portal...</h2>
+            <p class="step-sub" id="done-sub">Apostles is signing in and discovering your services.</p>
+        </div>
+
+        <p class="login-footer">
+            Your credentials are sent to Populi directly.<br>
+            Apostles never stores your password.
+        </p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// --- Populi school ---
+// Apostles connects to the student's school on Populi (<school>.populiweb.com).
+// There is no institution list: the student types their school's Populi
+// subdomain (or full address) and we derive the portal URL + domain from it.
+let selectedUni = null;   // { name, domain, portal } — set from the Populi address
+// Set by doLogin() on mfa_pending — passed to doConfirm()
+let _mfaContext = null;
+
+// Accepts "yourschool", "yourschool.populiweb.com", or a full URL and
+// returns the bare Populi subdomain (or '' if it doesn't look valid).
+function parsePopuliSubdomain(raw) {
+    let v = (raw || '').trim().toLowerCase();
+    if (!v) return '';
+    if (v.includes('://')) { try { v = new URL(v).hostname; } catch (_) { return ''; } }
+    v = v.replace(/^https?:\/\//, '').replace(/\/.*$/, '');   // strip scheme/path
+    v = v.replace(/\.populiweb\.com$/, '');                    // strip the known suffix
+    v = v.replace(/[^a-z0-9-]/g, '');                          // subdomains are a-z0-9-
+    return v;
+}
+
+function onPopuliInput() {
+    const raw = document.getElementById('populi-sub').value;
+    const sub = parsePopuliSubdomain(raw);
+    const btn = document.getElementById('btn-step1');
+    const hint = document.getElementById('populi-hint');
+
+    if (sub) {
+        const portal = `https://${sub}.populiweb.com`;
+        selectedUni = { name: sub, domain: `${sub}.populiweb.com`, portal };
+        document.getElementById('uni-domain').value = `${sub}.populiweb.com`;
+        document.getElementById('uni-portal-url').value = portal;
+        btn.disabled = false;
+        hint.textContent = `You'll sign in at ${sub}.populiweb.com`;
+    } else {
+        selectedUni = null;
+        document.getElementById('uni-domain').value = '';
+        document.getElementById('uni-portal-url').value = '';
+        btn.disabled = true;
+        hint.textContent = "That's the web address you use to sign in to Populi.";
+    }
+}
+
+// --- Step navigation ---
+let currentStep = 1;
+
+function goStep(n) {
+    // Validate before advancing
+    if (n === 2 && !document.getElementById('uni-portal-url').value) return;
+    if (n === 3 && !document.getElementById('username').value.trim()) return;
+
+    document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById(n <= 3 ? `step-${n}` : 'step-done').classList.add('active');
+
+    document.querySelectorAll('.steps .step').forEach(s => {
+        const sn = parseInt(s.dataset.step);
+        s.classList.toggle('active', sn <= n);
+        s.classList.toggle('done', sn < n);
+    });
+
+    currentStep = n;
+
+    // Update context labels
+    if (n === 2) {
+        const domain = document.getElementById('uni-domain').value;
+        document.getElementById('uni-name-display').textContent = domain;
+        setTimeout(() => document.getElementById('username').focus(), 200);
+    }
+    if (n === 3) {
+        document.getElementById('username-display').textContent = document.getElementById('username').value;
+        setTimeout(() => document.getElementById('password').focus(), 200);
+    }
+}
+
+// --- Login ---
+async function doLogin() {
+    const domain = document.getElementById('uni-domain').value;
+    const portalUrl = document.getElementById('uni-portal-url').value;
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+
+    if (!domain || !portalUrl || !username || !password) return;
+
+    // Show loading
+    const btn = document.getElementById('btn-login');
+    btn.disabled = true;
+    btn.querySelector('.btn-label').style.display = 'none';
+    btn.querySelector('.btn-spinner').style.display = 'inline-block';
+    document.getElementById('login-error').textContent = '';
+
+    try {
+        const resp = await fetch('/api/portal/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                university_domain: domain,
+                portal_url: portalUrl,
+                username,
+                password,
+            }),
+        });
+
+        const data = await resp.json();
+
+        if (data.redirect_to_oauth) {
+            // Google/Microsoft domain — redirect to OAuth flow
+            window.location.href = data.oauth_url;
+            return;
+        }
+
+        if (data.mfa_pending) {
+            // Store context for the confirm/sms-code call, then show MFA step
+            _mfaContext = {
+                university_domain: domain,
+                student_email: data.student_email,
+                mfa_type: data.mfa_type || 'push',
+            };
+            document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+            document.getElementById('step-mfa').classList.add('active');
+            if (data.message) {
+                document.getElementById('mfa-message').textContent = data.message;
+            }
+            // Show whichever control matches the MFA factor — SMS code input
+            // for NYU's Duo SMS-OTP, push approval for everything else.
+            // Show SMS input if server said sms_code, OR if the message text
+            // implies a code is expected. Belt-and-suspenders: better to show
+            // an unused input than to show only a button when an input is needed.
+            const msg = (data.message || '').toLowerCase();
+            const messageHintsCode = msg.includes('code') || msg.includes('passcode') || msg.includes('text message');
+            const isSms = _mfaContext.mfa_type === 'sms_code' || messageHintsCode;
+            document.getElementById('mfa-push-controls').style.display = isSms ? 'none' : 'block';
+            document.getElementById('mfa-sms-controls').style.display  = isSms ? 'block' : 'none';
+            if (isSms) {
+                document.getElementById('mfa-sms-code').value = '';
+                setTimeout(() => document.getElementById('mfa-sms-code').focus(), 100);
+            }
+            return;
+        }
+
+        if (resp.ok && data.success) {
+            // Show success state
+            document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+            document.getElementById('step-done').classList.add('active');
+            document.querySelectorAll('.steps .step').forEach(s => s.classList.add('done'));
+
+            document.getElementById('done-title').textContent = 'Connected!';
+            document.getElementById('done-sub').textContent =
+                `Signed in to ${selectedUni ? selectedUni.name : domain}. Apostles is syncing your courses...`;
+
+            setTimeout(() => { window.location.href = '/dashboard'; }, 1500);
+        } else {
+            document.getElementById('login-error').textContent =
+                data.detail || data.error || 'Login failed. Check your credentials.';
+            btn.disabled = false;
+            btn.querySelector('.btn-label').style.display = 'inline';
+            btn.querySelector('.btn-spinner').style.display = 'none';
+        }
+    } catch (err) {
+        document.getElementById('login-error').textContent = 'Could not reach the server.';
+        btn.disabled = false;
+        btn.querySelector('.btn-label').style.display = 'inline';
+        btn.querySelector('.btn-spinner').style.display = 'none';
+    }
+}
+
+// --- SMS code submission ---
+async function doSubmitSmsCode() {
+    if (!_mfaContext) return;
+    const code = (document.getElementById('mfa-sms-code').value || '').trim();
+    if (!/^\d{4,10}$/.test(code)) {
+        document.getElementById('mfa-error').textContent = 'Enter the numeric code from your text message.';
+        return;
+    }
+    const btn = document.getElementById('btn-mfa-sms-submit');
+    btn.disabled = true;
+    btn.querySelector('.btn-label').style.display = 'none';
+    btn.querySelector('.btn-spinner').style.display = 'inline-block';
+    document.getElementById('mfa-error').textContent = '';
+
+    try {
+        const resp = await fetch('/api/portal/sms-code', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                student_email: _mfaContext.student_email,
+                university_domain: _mfaContext.university_domain,
+                code,
+            }),
+        });
+        const data = await resp.json();
+
+        if (data.mfa_still_pending) {
+            document.getElementById('mfa-error').textContent =
+                data.message || 'Code rejected. Please try again.';
+            btn.disabled = false;
+            btn.querySelector('.btn-label').style.display = 'inline';
+            btn.querySelector('.btn-spinner').style.display = 'none';
+            return;
+        }
+
+        if (resp.ok && data.success) {
+            document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+            document.getElementById('step-done').classList.add('active');
+            document.querySelectorAll('.steps .step').forEach(s => s.classList.add('done'));
+            document.getElementById('done-title').textContent = 'Connected!';
+            document.getElementById('done-sub').textContent =
+                `Signed in to ${selectedUni ? selectedUni.name : _mfaContext.university_domain}. Apostles is syncing your courses...`;
+            setTimeout(() => { window.location.href = '/dashboard'; }, 1500);
+            return;
+        }
+
+        document.getElementById('mfa-error').textContent =
+            data.detail || data.error || 'Could not complete sign-in.';
+        btn.disabled = false;
+        btn.querySelector('.btn-label').style.display = 'inline';
+        btn.querySelector('.btn-spinner').style.display = 'none';
+    } catch (err) {
+        document.getElementById('mfa-error').textContent = 'Could not reach the server.';
+        btn.disabled = false;
+        btn.querySelector('.btn-label').style.display = 'inline';
+        btn.querySelector('.btn-spinner').style.display = 'none';
+    }
+}
+
+// --- MFA confirmation ---
+async function doConfirm() {
+    if (!_mfaContext) return;
+
+    const btn = document.getElementById('btn-mfa-confirm');
+    btn.disabled = true;
+    btn.querySelector('.btn-label').style.display = 'none';
+    btn.querySelector('.btn-spinner').style.display = 'inline-block';
+    document.getElementById('mfa-error').textContent = '';
+
+    try {
+        const resp = await fetch('/api/portal/confirm', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(_mfaContext),
+        });
+
+        const data = await resp.json();
+
+        if (data.mfa_still_pending) {
+            document.getElementById('mfa-error').textContent =
+                data.message || 'Not authenticated yet. Please approve the request in your authenticator then try again.';
+            btn.disabled = false;
+            btn.querySelector('.btn-label').style.display = 'inline';
+            btn.querySelector('.btn-spinner').style.display = 'none';
+            return;
+        }
+
+        if (resp.ok && data.success) {
+            document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+            document.getElementById('step-done').classList.add('active');
+            document.querySelectorAll('.steps .step').forEach(s => s.classList.add('done'));
+            document.getElementById('done-title').textContent = 'Connected!';
+            document.getElementById('done-sub').textContent =
+                `Signed in to ${selectedUni ? selectedUni.name : _mfaContext.university_domain}. Apostles is syncing your courses...`;
+            setTimeout(() => { window.location.href = '/dashboard'; }, 1500);
+        } else {
+            document.getElementById('mfa-error').textContent =
+                data.detail || data.error || 'Confirmation failed. Please try again.';
+            btn.disabled = false;
+            btn.querySelector('.btn-label').style.display = 'inline';
+            btn.querySelector('.btn-spinner').style.display = 'none';
+        }
+    } catch (err) {
+        document.getElementById('mfa-error').textContent = 'Could not reach the server.';
+        btn.disabled = false;
+        btn.querySelector('.btn-label').style.display = 'inline';
+        btn.querySelector('.btn-spinner').style.display = 'none';
+    }
+}
+
+// Init — a /s/<school> vanity URL prefills the Populi school and skips step 1
+const PRESET_SCHOOL = {{ (preset_school or '') | tojson }};
+const PRESET_NAME = {{ (preset_name or '') | tojson }};
+if (PRESET_SCHOOL) {
+    document.getElementById('populi-sub').value = PRESET_SCHOOL;
+    onPopuliInput();
+    if (selectedUni) {
+        if (PRESET_NAME) selectedUni.name = PRESET_NAME;
+        goStep(2);
+        document.getElementById('uni-name-display').textContent =
+            PRESET_NAME ? `${PRESET_NAME} — ${selectedUni.domain}` : selectedUni.domain;
+    } else {
+        document.getElementById('populi-sub').focus();
+    }
+} else {
+    document.getElementById('populi-sub').focus();
+}
+</script>
+{% endblock %}

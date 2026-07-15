@@ -1,0 +1,29 @@
+{
+  "domain": "_default",
+  "skill_name": "login",
+  "version": "1.0",
+  "description": "Default Okta Identity Engine SSO login. Selectors match the standard Okta widget shipped 2024+. Per-school overrides live in <school-domain>.okta.com_login.json.",
+  "selectors": {
+    "username_field": "input[name=\"identifier\"], input[name=\"username\"]",
+    "username_submit": "input[type=\"submit\"][value=\"Next\" i], input[type=\"submit\"][value=\"Sign in\" i], button[data-type=\"save\"]",
+    "password_field": "input[name=\"credentials.passcode\"], input[name=\"password\"], input[type=\"password\"]",
+    "password_submit": "input[type=\"submit\"][value=\"Verify\" i], input[type=\"submit\"][value=\"Sign in\" i], button[data-type=\"save\"]",
+    "mfa_select_first": ".authenticator-button:first-child",
+    "remember_device_checkbox": "input[name=\"rememberDevice\"]",
+    "error_box": ".o-form-fieldset-error, .infobox-error, [data-se=\"o-form-error-container\"]"
+  },
+  "timing": {
+    "username_field_timeout_ms": 12000,
+    "after_username_wait_ms": 1500,
+    "password_field_timeout_ms": 8000,
+    "after_password_wait_ms": 3000
+  },
+  "mfa_signals": {
+    "url_contains": ["okta.com/signin/verify", "/auth/services/verify", "/mfa/"],
+    "body_contains": ["push notification", "verify with", "approve sign-in", "open the okta verify app", "send a code", "enter your code"]
+  },
+  "success_count": 0,
+  "fail_count": 0,
+  "consecutive_failures": 0,
+  "created_at": "2026-04-29T00:00:00Z"
+}

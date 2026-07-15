@@ -1,0 +1,62 @@
+# deathstar override — real vllm (qwen3-30b) on the host at :8000, RTX 4090.
+# Reaches the host via host.docker.internal (host-gateway) so it works
+# regardless of which subnet the compose network gets.
+#
+# deathstar is the primary runtime for Apostles. Host ports already in use
+# there: 8000 (vllm), 3100 (another app) — so agents is republished on 3110.
+services:
+  mongodb:
+    image: mongo:7.0
+    restart: unless-stopped
+  web:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      mongodb:
+        condition: service_started
+    environment:
+      QWEN_URL: http://host.docker.internal:8000/v1
+      QWEN_MODEL: qwen3-30b
+      VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
+      DIO_EMBED_MODEL: voyage-3-large
+      DIO_EMBED_DIM: '2048'
+      DIO_RERANK_MODEL: rerank-2.5
+      # X-Student-Email impersonation gate (agents → web); unset = header path off
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-}
+  worker:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      mongodb:
+        condition: service_started
+    environment:
+      QWEN_URL: http://host.docker.internal:8000/v1
+      QWEN_MODEL: qwen3-30b
+  agents:
+    ports: !override
+      - "3110:3100"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-}
+    # openclaw/chromium removed from deps: both are decommissioned on this box
+    # (Travis 2026-07-13 — Apostles-only decree; portal/Populi browser flows off).
+    depends_on: !override
+      falkordb:
+        condition: service_healthy
+      mongodb:
+        condition: service_started
+  falkordb:
+    # Redis auto-BGSAVE of the ~27 GB patristic graph forked mid-day and the
+    # copy-on-write spike OOMed the box (2026-07-12 23:02 — earlyoom killed the
+    # GNOME session). Auto-save is effectively disabled here (threshold no real
+    # workload reaches); the falkordb-snapshot.timer systemd unit on the host
+    # does a guarded BGSAVE at 05:00 instead and rotates copies into
+    # /mnt/projects/backups/falkordb/.
+    # NOTE: run.sh word-splits ${REDIS_ARGS} unquoted, so an empty '--save ""'
+    # cannot be passed through it — hence the huge-threshold form.
+    environment:
+      REDIS_ARGS: --save 86400 1000000000
+  # Browser-sync stack re-enabled 2026-07-13 (Travis: scale to a 25-student
+  # college batch — Populi onboarding/course sync needs the CDP browser).
+  # Previously profiled out under the Apostles-only decree.

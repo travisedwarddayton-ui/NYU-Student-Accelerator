@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>{{ assignment.title }} — Paper — Apostles</title>
+{% include "_theme.html" %}
+<style>
+  html,body{height:100%}
+  .ap-shell{display:flex;flex-direction:column;height:100vh}
+  .studio{display:flex;flex:1;min-height:0}
+  /* ── left rail: the Socratic process ── */
+  .rail{width:430px;flex:0 0 auto;display:flex;flex-direction:column;min-height:0;
+    background:#fff;min-width:300px;max-width:680px}
+  .splitbar{flex:0 0 7px;cursor:col-resize;background:#E2E2E8;position:relative;z-index:5;
+    display:flex;align-items:center;justify-content:center;transition:background .15s}
+  .splitbar::before{content:'';width:2px;height:44px;border-radius:2px;background:#B9B4D8}
+  .splitbar:hover,.splitbar.on{background:#C9C2FF}
+  body.resizing{cursor:col-resize;user-select:none}
+  body.resizing .sec-ed{pointer-events:none}
+  .rail-scroll{flex:1;overflow-y:auto;padding:18px 20px 12px}
+  .crumb{display:flex;align-items:center;gap:7px;font-size:12px;color:#5B5B5B;margin-bottom:12px;flex-wrap:wrap}
+  .crumb a{color:#3B29FF}.crumb .sep{color:#C7C7C7}.crumb strong{color:#1B1B1B;font-weight:600}
+  .ahead h1{font-size:17px;font-weight:700;line-height:1.3;color:#101010}
+  .ahead .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .pill{font-size:11px;font-weight:500;padding:3px 10px;border-radius:20px;border:1px solid #DFDFDF;color:#5B5B5B}
+  .pill.due{background:#EDEBFF;border-color:#EDEBFF;color:#3B29FF;font-weight:600}
+  .banner{margin:12px 0 0;background:#F0FBF4;border:1px solid #CDEBD9;border-radius:8px;padding:9px 12px;font-size:11.5px;line-height:1.55;color:#1A6E42}
+  .banner b{color:#125639}
+  .blk{margin-top:16px}
+  .blk-h{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#8A8A8A;margin-bottom:7px;display:flex;align-items:center;justify-content:space-between}
+  .blk-h .act{font-size:11px;letter-spacing:0;text-transform:none;color:#3B29FF;cursor:pointer;font-weight:600}
+  .req .txt{font-size:12.5px;line-height:1.55;color:#333;white-space:pre-wrap;max-height:130px;overflow-y:auto}
+  .txt.none{color:#9A9A9A;font-style:italic}
+  .crit{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px dashed #E6E3FF;font-size:12.5px;color:#2A2A2A;cursor:pointer}
+  .crit:hover .rn{background:#3B29FF;color:#fff}
+  .crit .rn{flex:0 0 auto;font-size:10.5px;font-weight:700;color:#3B29FF;background:#EDEBFF;border-radius:6px;padding:2px 7px;margin-top:1px;transition:all .12s}
+  .crit .src{flex:0 0 auto;font-size:10px;color:#9A9A9A;margin-top:3px}
+  .crit .src.inferred{color:#B45309}
+  .crit-note{margin-top:8px;font-size:11.5px;color:#B45309;background:#FEF3C7;border-radius:8px;padding:7px 10px}
+  .oli{display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid #ECECEC;border-radius:7px;background:#FAFAFA;font-size:12.5px;cursor:pointer;margin-bottom:5px}
+  .oli:hover{border-color:#c9c2ff}
+  .oli.active{border-color:#3B29FF;background:#F6F5FF}
+  .oli .num{width:20px;height:20px;flex:0 0 20px;border-radius:50%;background:#E7E7E7;color:#6B6B6B;font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .oli.approved .num{background:#1A9E5C;color:#fff}
+  .oli.draft .num{background:#3B29FF;color:#fff}
+  .oli .ti{flex:1;color:#1B1B1B;font-weight:600;line-height:1.3}
+  .serves{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle}
+  .serves .rn{font-size:9.5px;font-weight:700;color:#3B29FF;background:#EDEBFF;border-radius:5px;padding:1px 5px}
+  .briefcard{background:#F6F5FF;border:1px solid #E6E3FF;border-radius:10px;padding:12px 13px;font-size:12.5px}
+  .briefcard .bp{color:#2A2A2A;margin-bottom:6px;line-height:1.5}
+  .briefcard .bq-h{font-size:10.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#3B29FF;margin:9px 0 4px}
+  .briefcard ol.bq,.briefcard ul.bq{margin:0 0 4px 18px;color:#2A2A2A}
+  .briefcard .bq li{margin:5px 0;line-height:1.5;cursor:pointer}
+  .briefcard .bq li:hover{color:#3B29FF}
+  .briefserves{margin:0 0 8px;font-size:11.5px;color:#5B5B5B;line-height:1.7}
+  .briefserves .rn{font-size:10px;font-weight:700;color:#3B29FF;background:#EDEBFF;border-radius:5px;padding:1px 5px;margin-right:3px}
+  .briefcard .brd summary{cursor:pointer;color:#3B29FF;font-weight:600;font-size:12px;margin-top:8px}
+  .briefcard .brx{margin:7px 0;padding:7px 9px;background:#fff;border:1px solid #E6E3FF;border-radius:8px;color:#5B5B5B;font-size:11.5px}
+  .briefcard .brx b{color:#2A2A2A;display:block;margin-bottom:2px}
+  .qhint{margin-top:7px;font-size:11px;color:#9A9A9A}
+  .replanbox{display:none;margin-top:10px;padding:12px;background:#F6F5FF;border:1px solid #E6E3FF;border-radius:10px}
+  .replanbox.on{display:block}
+  .replanbox textarea{width:100%;border:1px solid #DFDFDF;border-radius:8px;padding:8px 10px;font-family:inherit;font-size:12px;resize:vertical;min-height:48px}
+  .replanbox .rp-actions{margin-top:8px;display:flex;gap:8px}
+  .parked{margin-top:10px;padding:10px 12px;background:#FFF8E7;border:1px solid #F0E2B6;border-radius:10px}
+  .parked .pk-t{font-weight:700;font-size:12px;color:#8A6D0B;margin-bottom:4px}
+  .parked .pk-i{margin:7px 0;padding:8px 10px;background:#fff;border:1px solid #F0E2B6;border-radius:8px;font-size:12px;color:#4A4A4A}
+  .parked .pk-i b{display:block;margin-bottom:2px;color:#2A2A2A}
+  .parked .pk-i .txt2{white-space:pre-wrap;font-family:Georgia,serif}
+  .notice{margin-top:10px;background:#FEF3C7;color:#92600A;border-radius:8px;padding:9px 12px;font-size:12px;line-height:1.5}
+  .prog-i{display:none;color:#8A8A8A;font-size:12px;margin-top:8px}
+  .prog-i.on{display:block}
+  .dot{display:inline-block;animation:blink 1.2s infinite;color:#3B29FF}.dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+  @keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:1}}
+  /* coach chat pinned to the rail's bottom */
+  .coach{flex:0 0 auto;border-top:1px solid #E6E3FF;background:#FDFCFF;display:flex;flex-direction:column;max-height:46%}
+  .coach-h{padding:9px 20px 0;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#3B29FF;text-align:center}
+  .coach-log{flex:1;overflow-y:auto;padding:8px 20px;display:flex;flex-direction:column;gap:8px}
+  .coach-log:empty{padding:0;min-height:0;flex:0 0 4px}
+  .msg{max-width:92%;padding:8px 11px;border-radius:11px;font-size:12.5px;line-height:1.55;white-space:pre-wrap}
+  .msg.me{align-self:flex-end;background:#3B29FF;color:#fff;border-bottom-right-radius:4px}
+  .msg.ai{align-self:flex-start;background:#F1EFFF;color:#26203F;border-bottom-left-radius:4px;white-space:normal}
+  .msg.ai b{color:#17103F}
+  .msg.ai ul,.msg.ai ol{margin:5px 0 5px 17px;padding:0}
+  .msg.ai li{margin:3px 0}
+  .msg.ai .rn{font-size:10px;font-weight:700;color:#3B29FF;background:#fff;border:1px solid #D9D4FF;border-radius:5px;padding:0 5px;white-space:nowrap}
+  .c-legend{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;padding-bottom:6px;border-bottom:1px dashed #DDD6FF}
+  .c-legend .concept{font-size:10.5px}
+  .concept{padding:0 5px;border-radius:5px;font-weight:600;white-space:nowrap}
+  .c0{background:#E4E0FF;color:#3323C9}
+  .c1{background:#DCF3E6;color:#116A3E}
+  .c2{background:#FBEBC2;color:#8A5A06}
+  .c3{background:#FBDFEA;color:#A81E60}
+  .c4{background:#D8EFF2;color:#0B6B85}
+  .c5{background:#EFDFFC;color:#7318BE}
+  .msg.hint{align-self:stretch;background:none;color:#9A9A9A;font-size:11.5px;text-align:center;padding:2px}
+  .coach-in{display:flex;gap:8px;padding:6px 20px 12px}
+  .coach-in textarea{flex:1;border:1px solid #DFDFDF;border-radius:10px;padding:9px 12px;font-family:inherit;font-size:12.5px;resize:none;height:40px;max-height:160px;overflow-y:auto;line-height:1.5}
+  .coach-in textarea:focus{outline:none;border-color:#3B29FF}
+  .coach-in button{flex:0 0 auto}
+  /* ── right pane: the writing canvas ── */
+  .deskwrap{flex:1;display:flex;flex-direction:column;min-width:0;background:#E9E9F0}
+  .ribbon{flex:0 0 auto;display:flex;align-items:center;gap:4px;padding:8px 18px;background:#F7F7FB;border-bottom:1px solid #E2E2E8;flex-wrap:wrap}
+  .rb{border:1px solid transparent;background:none;border-radius:7px;min-width:32px;height:30px;padding:0 8px;
+    font-family:inherit;font-size:13.5px;color:#333;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+  .rb:hover{background:#ECEAFB;border-color:#DDD8FF}
+  .rb.b{font-weight:800}.rb.i{font-style:italic;font-family:Georgia,serif}.rb.u{text-decoration:underline}
+  .rb-sep{width:1px;height:20px;background:#DFDFE8;margin:0 6px}
+  .rb-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .savestate{font-size:11.5px;color:#9A9A9A;min-width:70px;text-align:right}
+  .savestate.dirty{color:#B45309}
+  .wc{font-size:11.5px;color:#8A8A8A}
+  .desk{flex:1;overflow-y:auto;padding:26px 30px 80px}
+  .docpage{max-width:800px;margin:0 auto;background:#fff;border-radius:3px;
+    box-shadow:0 1px 3px rgba(20,20,45,.14), 0 10px 34px rgba(20,20,45,.10);
+    padding:76px 86px;min-height:960px}
+  .doctitle{font-family:Georgia,serif;font-size:21px;font-weight:700;text-align:center;color:#111;margin-bottom:34px}
+  .sec{margin-bottom:26px}
+  .sec-h{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .sec-h h2{font-family:Georgia,serif;font-size:16.5px;font-weight:700;color:#101010;flex:1}
+  .chip{font-size:9.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:2px 8px;border-radius:10px;background:#EFEFEF;color:#8A8A8A;white-space:nowrap}
+  .chip.draft{background:#EDEBFF;color:#3B29FF}
+  .chip.approved{background:#E7F7EE;color:#1A9E5C}
+  .sec-done{font-size:10.5px;font-weight:700;color:#1A9E5C;background:none;border:1px solid #BEE3CD;border-radius:10px;
+    padding:2px 9px;cursor:pointer;font-family:inherit;white-space:nowrap}
+  .sec-done:hover{background:#E7F7EE}
+  .sec-ed{font-family:Georgia,'Times New Roman',serif;font-size:15px;line-height:1.85;color:#1c1c1c;
+    min-height:64px;outline:none;border-radius:4px;padding:2px 4px;margin:0 -4px}
+  .sec-ed:focus{background:#FBFAFF;box-shadow:inset 0 0 0 1px #E6E3FF}
+  .sec-ed:empty::before{content:attr(data-ph);color:#B9B9C4;font-style:italic;pointer-events:none}
+  .sec-ed p{margin:0 0 .8em;text-indent:1.6em}
+  .sec-ed p:first-child{text-indent:0}
+  .sec-ed h3{font-family:system-ui,sans-serif;font-size:1.05em;margin:.6em 0 .4em}
+  .sec.locked .sec-ed{color:#3A3A3A}
+  .bibwrap{margin-top:30px;border-top:1px solid #EEE;padding-top:16px}
+  .bibwrap h2{font-family:Georgia,serif;font-size:16.5px;font-weight:700;margin-bottom:8px}
+  .bibentry{font-family:Georgia,serif;font-size:13.5px;line-height:1.55;margin:.1em 0 .55em;padding-left:1.7em;text-indent:-1.7em;color:#333}
+  .ctxmenu{position:fixed;z-index:50;background:#fff;border:1px solid #E2E2E2;border-radius:10px;
+    box-shadow:0 8px 28px rgba(0,0,0,.16);padding:5px;min-width:210px;display:none}
+  .ctxmenu.on{display:block}
+  .ctxmenu .lbl{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:#9A9A9A;font-weight:700;padding:6px 10px 4px}
+  .ctxmenu .lbl .q{color:#3B29FF;font-weight:600;text-transform:none;letter-spacing:0}
+  .ctxmenu button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:none;border:none;
+    padding:9px 10px;border-radius:7px;font-family:inherit;font-size:13px;color:#1B1B1B;cursor:pointer}
+  .ctxmenu button:hover{background:#F6F5FF;color:#3B29FF}
+  .ctxmenu button .ic{width:16px;text-align:center;color:#3B29FF}
+  @media(max-width:980px){
+    .studio{flex-direction:column;overflow-y:auto}
+    .splitbar{display:none}
+    .rail{max-width:none}
+    .rail{width:auto;flex:0 0 auto;border-right:none;border-bottom:1px solid #E2E2E8}
+    .rail-scroll{max-height:none}
+    .coach{max-height:none}
+    .docpage{padding:34px 22px;min-height:auto}
+    .ap-shell{height:auto}
+  }
+</style>
+</head>
+<body>
+<div class="ap-shell">
+  {% include "_topnav.html" %}
+  <div class="studio">
+
+    <!-- ═══ LEFT: the Socratic process ═══ -->
+    <aside class="rail">
+      <div class="rail-scroll">
+        <div class="crumb">
+          <a href="/dashboard">Dashboard</a><span class="sep">/</span>
+          <a href="/course/{{ assignment.offering_id }}">{{ assignment.course_code or 'Course' }}</a><span class="sep">/</span>
+          <strong>Paper</strong>
+        </div>
+        <div class="ahead">
+          <h1>{{ assignment.title }}</h1>
+          <div class="meta">
+            {% if assignment.due %}<span class="pill due">Due {{ assignment.due }}</span>{% endif %}
+            {% if assignment.points %}<span class="pill">{{ assignment.points }} pts</span>{% endif %}
+          </div>
+          <div class="banner"><b>You write every word — Apostles asks the questions.</b> Probe any requirement or question in the coach below; write on the canvas to the right.</div>
+        </div>
+
+        <div class="blk req">
+          <div class="blk-h">Requirements</div>
+          {% if assignment.description %}<div class="txt">{{ assignment.description }}</div>{% endif %}
+          <div id="criteria-slot"></div>
+        </div>
+
+        <div class="blk">
+          <div class="blk-h">Sections <span class="act" id="replan-btn" style="display:none">↻ Replan</span></div>
+          <div class="replanbox" id="replanbox">
+            <div style="font-size:12px;color:#5B5B5B;margin-bottom:8px">A new plan replaces the sections and their questions. <b>Nothing you wrote is lost</b> — matching sections keep your writing; the rest is parked for reuse.</div>
+            <textarea id="replan-note" placeholder="Optional: what should change? e.g. 'organise around the three epistles', 'more emphasis on R4'…"></textarea>
+            <div class="rp-actions">
+              <button class="btn btn-primary" id="replan-go">Replan now</button>
+              <button class="btn btn-ghost" id="replan-cancel">Cancel</button>
+            </div>
+          </div>
+          <div id="parked-slot"></div>
+          <div id="outline"></div>
+          <div class="prog-i" id="boot-status"></div>
+        </div>
+
+        <div class="blk" id="brief-blk" style="display:none">
+          <div class="blk-h">This section's frame <span class="act" id="requestion-btn">↻ Different questions</span></div>
+          <div id="brief-slot"></div>
+          <div class="qhint">Tap a question to ask the coach about it. Right-click your own sentence on the canvas for a probe.</div>
+        </div>
+        <div id="notice-slot"></div>
+      </div>
+
+      <!-- coach chat, pinned -->
+      <div class="coach">
+        <div class="coach-h">Socratic coach</div>
+        <div class="coach-log" id="coach-log"></div>
+        <div class="coach-in">
+          <textarea id="coach-q" placeholder="e.g. What is R2 actually asking for?"></textarea>
+          <button class="btn btn-primary" id="coach-send">Ask</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="splitbar" id="splitbar" title="Drag to resize"></div>
+
+    <!-- ═══ RIGHT: the writing canvas ═══ -->
+    <main class="deskwrap">
+      <div class="ribbon">
+        <button class="rb b" data-cmd="bold" title="Bold (Ctrl+B)">B</button>
+        <button class="rb i" data-cmd="italic" title="Italic (Ctrl+I)">I</button>
+        <button class="rb u" data-cmd="underline" title="Underline (Ctrl+U)">U</button>
+        <span class="rb-sep"></span>
+        <button class="rb" data-cmd="h3" title="Sub-heading">H</button>
+        <button class="rb" data-cmd="removeFormat" title="Clear formatting">⌫ᶠ</button>
+        <span class="rb-sep"></span>
+        <button class="rb" data-cmd="undo" title="Undo (Ctrl+Z)">↶</button>
+        <button class="rb" data-cmd="redo" title="Redo">↷</button>
+        <div class="rb-right">
+          <span class="wc" id="wc"></span>
+          <span class="savestate" id="savestate"></span>
+          <a class="btn btn-ghost" id="dl-docx" href="#">⤓ .docx</a>
+          <a class="btn btn-ghost" id="dl-pdf" href="#">⤓ PDF</a>
+        </div>
+      </div>
+      <div class="desk">
+        <div class="docpage">
+          <div class="doctitle">{{ assignment.title }}</div>
+          <div id="canvas"></div>
+          <div class="bibwrap" id="bibwrap" style="display:none"><h2>Bibliography</h2><div id="bib"></div></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="ctxmenu" id="ctxmenu">
+  <div class="lbl">Coach me on “<span class="q" id="ctx-span"></span>”</div>
+  <button data-a="probe"><span class="ic">?</span> Probe this claim</button>
+  <button data-a="sources"><span class="ic">📚</span> Which sources bear on this?</button>
+</div>
+
+<script>
+const AID = {{ assignment.id | tojson }};
+const $ = (id)=>document.getElementById(id);
+let PAPER = null;
+let VIEW_IDX = null;                    // section the left rail is framing
+const CHAT = [];                        // coach history
+function esc(s){return String(s==null?'':s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+function notice(m){$('notice-slot').innerHTML = m ? '<div class="notice">'+esc(m)+'</div>' : '';}
+function activeIndex(){
+  if(!PAPER) return -1;
+  const i=PAPER.segments.findIndex(s=>s.status!=='approved');
+  return i===-1 ? PAPER.segments.length : i;
+}
+
+/* ── inline sanitizer: keep b/strong/i/em/u/br, drop everything else ── */
+function sanitizeInline(html){
+  const t=document.createElement('template'); t.innerHTML=html||'';
+  (function walk(node){
+    [...node.childNodes].forEach(ch=>{
+      if(ch.nodeType===1){
+        const tag=ch.tagName.toLowerCase();
+        if(['b','strong','i','em','u','br'].includes(tag)){
+          [...ch.attributes].forEach(a=>ch.removeAttribute(a.name));
+          walk(ch);
+        }else{
+          walk(ch);
+          while(ch.firstChild) node.insertBefore(ch.firstChild, ch);
+          node.removeChild(ch);
+        }
+      }else if(ch.nodeType!==3){ node.removeChild(ch); }
+    });
+  })(t.content);
+  const d=document.createElement('div'); d.appendChild(t.content.cloneNode(true));
+  return d.innerHTML;
+}
+
+/* ── canvas ⇄ blocks ── */
+function blocksToHTML(blocks){
+  return (blocks||[]).map(b=>{
+    const inner=b.html?sanitizeInline(b.html):esc(b.text||'').replace(/\n/g,'<br>');
+    if(!inner.trim()) return '';
+    return (b.type==='heading')?('<h3>'+inner+'</h3>'):('<p>'+inner+'</p>');
+  }).join('') ;
+}
+function edToBlocks(ed){
+  const out=[];
+  [...ed.childNodes].forEach(n=>{
+    if(n.nodeType===3){ const t=n.textContent.trim(); if(t) out.push({type:'paragraph',text:t}); return; }
+    if(n.nodeType!==1) return;
+    const tag=n.tagName.toLowerCase();
+    const text=(n.innerText||'').trim(); if(!text) return;
+    const html=sanitizeInline(n.innerHTML);
+    if(/^h[1-4]$/.test(tag)) out.push({type:'heading',level:3,text,html});
+    else out.push({type:'paragraph',text,html});
+  });
+  return out;
+}
+
+/* ── left rail rendering ── */
+function renderCriteria(){
+  const slot=$('criteria-slot'); if(!slot||!PAPER) return;
+  const cs=PAPER.criteria||[];
+  if(!cs.length){ slot.innerHTML='<div class="txt none">No requirements captured yet — the framework works from the course material.</div>'; return; }
+  const inferred=cs.some(c=>c.source==='inferred');
+  slot.innerHTML=cs.map((c,i)=>'<div class="crit" data-q="What is R'+(i+1)+' really asking for: '+esc(c.text)+'"><span class="rn">R'+(i+1)+'</span><span>'+esc(c.text)+'</span><span class="src '+(c.source==='inferred'?'inferred':'')+'">'+(c.source==='inferred'?'inferred':esc(c.source))+'</span></div>').join('')
+    + (inferred?'<div class="crit-note">Some criteria are <b>inferred from course material</b> — confirm with your professor.</div>':'')
+    + (PAPER.criteria_stale?'<div class="crit-note">The assignment\u2019s requirements text has changed since this plan was made — hit <b>\u21bb Replan</b> to rebuild against the current prompt (your writing is kept or parked, never lost).</div>':'');
+  slot.querySelectorAll('.crit').forEach(el=>el.addEventListener('click',()=>{ $('coach-q').value=el.dataset.q; $('coach-q').focus(); }));
+}
+function servesChips(serves){
+  return (serves&&serves.length)?'<span class="serves">'+serves.map(n=>'<span class="rn">R'+n+'</span>').join('')+'</span>':'';
+}
+function renderOutline(){
+  const ol=$('outline'); if(!PAPER){ol.innerHTML='';return;}
+  const act=activeIndex(), view=(VIEW_IDX!=null?VIEW_IDX:Math.min(act,PAPER.segments.length-1));
+  ol.innerHTML=PAPER.segments.map((s,i)=>{
+    const cls=s.status==='approved'?'approved':(s.status==='draft'?'draft':'');
+    return `<div class="oli ${cls} ${i===view?'active':''}" data-i="${i}">
+      <span class="num">${s.status==='approved'?'✓':(i+1)}</span>
+      <span class="ti">${esc(s.title)}${servesChips((PAPER.outline[i]||{}).serves)}</span></div>`;
+  }).join('');
+  ol.querySelectorAll('.oli').forEach(el=>el.addEventListener('click',()=>{
+    const i=parseInt(el.dataset.i,10);
+    focusSection(i);
+  }));
+}
+function renderBrief(){
+  const idx=(VIEW_IDX!=null)?VIEW_IDX:activeIndex();
+  const blk=$('brief-blk'), slot=$('brief-slot');
+  if(!PAPER||idx>=PAPER.segments.length||idx<0){ blk.style.display='none'; return; }
+  const seg=PAPER.segments[idx];
+  const intent=esc(PAPER.outline[idx]&&PAPER.outline[idx].intent||'');
+  blk.style.display='block';
+  if(seg.status==='pending'){
+    slot.innerHTML='<div class="briefcard"><div class="bp"><b>'+esc(seg.title)+'</b></div>'
+      +(intent?'<div class="bp">'+intent+'</div>':'')
+      +'<div class="prog-i on"><span class="dot">●</span><span class="dot">●</span><span class="dot">●</span> gathering questions from your course material…</div></div>';
+    return;
+  }
+  const brief=seg.brief||{};
+  const qs=(brief.questions&&brief.questions.length?brief.questions:(PAPER.outline[idx].questions||[]));
+  slot.innerHTML=`<div class="briefcard">
+    <div class="bp"><b>${esc(seg.title)}</b></div>
+    ${brief.purpose?'<div class="bp">'+esc(brief.purpose)+'</div>':(intent?'<div class="bp">'+intent+'</div>':'')}
+    ${(brief.serves&&brief.serves.length)?'<div class="briefserves">Serves: '+brief.serves.map(c=>'<span class="rn">R'+c.n+'</span>'+esc(c.text)).join(' · ')+'</div>':''}
+    ${qs.length?'<div class="bq-h">Questions — your answers ARE this section:</div><ol class="bq">'+qs.map(q=>'<li title="Ask the coach about this question">'+mdCoach(q)+'</li>').join('')+'</ol>':''}
+    ${(brief.look_for&&brief.look_for.length)?'<div class="bq-h">Worth noticing in the readings:</div><ul class="bq">'+brief.look_for.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''}
+    ${(brief.readings&&brief.readings.length)?'<details class="brd"><summary>Readings pulled for this section ('+brief.readings.length+')</summary>'+brief.readings.map(r=>'<div class="brx"><b>'+esc(r.label)+'</b><div>'+esc(r.excerpt)+'</div></div>').join('')+'</details>':''}
+  </div>`;
+  slot.querySelectorAll('.bq li').forEach(li=>li.addEventListener('click',()=>{
+    $('coach-q').value='Help me unpack this question: '+li.textContent;
+    $('coach-q').focus();
+  }));
+}
+function renderParked(){
+  const slot=$('parked-slot'); if(!slot||!PAPER) return;
+  const pk=PAPER.parked||[];
+  if(!pk.length){ slot.innerHTML=''; return; }
+  slot.innerHTML='<div class="parked"><div class="pk-t">Writing from an earlier plan — copy anything you want to reuse</div>'
+    + pk.map(o=>'<div class="pk-i"><b>'+esc(o.title)+'</b><div class="txt2">'+esc(o.text)+'</div></div>').join('')
+    + '<div style="margin-top:8px"><button class="btn btn-ghost" id="parked-clear">Dismiss</button></div></div>';
+  $('parked-clear').addEventListener('click',async()=>{
+    await fetch('/api/paper/'+encodeURIComponent(AID)+'/parked/clear',{method:'POST',credentials:'same-origin'});
+    PAPER.parked=[]; renderParked();
+  });
+}
+
+/* ── canvas rendering ── */
+const saveTimers={}; const DIRTY=new Set();
+function renderCanvas(){
+  const cv=$('canvas'); if(!PAPER){ cv.innerHTML=''; return; }
+  cv.innerHTML=PAPER.segments.map((s,i)=>{
+    const chip=s.status==='approved'?'<span class="chip approved">done</span>'
+      :(s.status==='draft'?'<span class="chip draft">in progress</span>':'<span class="chip">pending</span>');
+    const done=s.status==='approved'?'':'<button class="sec-done" data-i="'+i+'">✓ mark done</button>';
+    return `<div class="sec ${s.status==='approved'?'locked':''}" data-i="${i}">
+      <div class="sec-h"><h2>${esc(s.title)}</h2>${chip}${done}</div>
+      <div class="sec-ed" contenteditable="true" data-i="${i}" data-ph="Write this section here, in your own words — start with question 1 on the left."
+        spellcheck="true">${blocksToHTML(s.blocks)}</div>
+    </div>`;
+  }).join('');
+  cv.querySelectorAll('.sec-ed').forEach(ed=>{
+    const i=parseInt(ed.dataset.i,10);
+    ed.addEventListener('focus',()=>focusSection(i,{scroll:false}));
+    ed.addEventListener('input',()=>{ markDirty(i); scheduleSave(i); updateWC(); });
+    ed.addEventListener('blur',()=>flushSave(i));
+    ed.addEventListener('paste',e=>{           // paste as clean text/inline only
+      e.preventDefault();
+      const t=(e.clipboardData||window.clipboardData).getData('text/plain');
+      document.execCommand('insertText',false,t);
+    });
+  });
+  cv.querySelectorAll('.sec-done').forEach(b=>b.addEventListener('click',()=>approveSegment(parseInt(b.dataset.i,10))));
+  renderBib(); updateWC();
+}
+function renderBib(){
+  const approved=PAPER.segments.filter(s=>s.status==='approved');
+  const seen=new Set(), out=[];
+  approved.forEach(s=>(s.citations||[]).forEach(c=>{
+    let e; if(c.kind==='patristic'){e=[c.father,c.work].filter(Boolean).join('. ')+(c.ref?' ('+c.ref+').':'');}
+    else e=c.material||'';
+    e=(e||'').trim(); const k=e.toLowerCase();
+    if(e&&!seen.has(k)){seen.add(k);out.push(e);}
+  }));
+  $('bibwrap').style.display=out.length?'block':'none';
+  $('bib').innerHTML=out.sort((a,b)=>a.localeCompare(b)).map(e=>'<div class="bibentry">'+esc(e)+'</div>').join('');
+  const any=PAPER.segments.some(s=>s.blocks&&s.blocks.length);
+  $('dl-docx').style.opacity=any?'1':'.45';
+  $('dl-pdf').style.opacity=any?'1':'.45';
+  $('dl-docx').href=any?'/api/paper/'+encodeURIComponent(AID)+'/export.docx':'#';
+  $('dl-pdf').href=any?'/api/paper/'+encodeURIComponent(AID)+'/export.pdf':'#';
+}
+function updateWC(){
+  let n=0; document.querySelectorAll('.sec-ed').forEach(ed=>{ n+=(ed.innerText||'').trim().split(/\s+/).filter(Boolean).length; });
+  $('wc').textContent = n? n+' words':'';
+}
+function markDirty(i){ DIRTY.add(i); $('savestate').textContent='unsaved…'; $('savestate').classList.add('dirty'); }
+function scheduleSave(i){ clearTimeout(saveTimers[i]); saveTimers[i]=setTimeout(()=>flushSave(i),1400); }
+async function flushSave(i){
+  clearTimeout(saveTimers[i]);
+  if(!DIRTY.has(i)) return;
+  const ed=document.querySelector('.sec-ed[data-i="'+i+'"]'); if(!ed) return;
+  const blocks=edToBlocks(ed);
+  try{
+    const r=await fetch('/api/paper/'+encodeURIComponent(AID)+'/segment/'+i+'/blocks',{
+      method:'PUT',headers:{'Content-Type':'application/json'},credentials:'same-origin',
+      body:JSON.stringify({blocks})});
+    if(!r.ok){ notice('Could not save ('+r.status+').'); return; }
+    const d=await r.json(); PAPER.segments[i]=Object.assign(PAPER.segments[i],d.segment);
+    DIRTY.delete(i);
+    if(!DIRTY.size){ $('savestate').textContent='saved'; $('savestate').classList.remove('dirty'); }
+    renderBib();
+  }catch(e){ notice('Save failed. Please try again.'); }
+}
+
+/* ── section focus / brief loading ── */
+async function focusSection(i,opts){
+  VIEW_IDX=i; renderOutline(); renderBrief();
+  if(!(opts&&opts.scroll===false)){
+    const el=document.querySelector('.sec[data-i="'+i+'"]');
+    if(el) el.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  const seg=PAPER.segments[i];
+  if(seg && seg.status==='pending') await briefSegment(i);
+}
+async function briefSegment(idx, feedback){
+  VIEW_IDX=idx; renderBrief();
+  try{
+    const r=await fetch('/api/paper/'+encodeURIComponent(AID)+'/segment/'+idx,
+      {method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
+       body:JSON.stringify({feedback:feedback||''})});
+    if(!r.ok){ notice('Could not build the questions ('+r.status+'). Try again in a moment.'); return; }
+    const d=await r.json(); PAPER.segments[idx]=d.segment;
+    renderOutline(); renderBrief();
+    const ed=document.querySelector('.sec-ed[data-i="'+idx+'"]');
+    const sec=document.querySelector('.sec[data-i="'+idx+'"]');
+    if(sec){ const chip=sec.querySelector('.chip'); if(chip&&PAPER.segments[idx].status==='draft'){chip.className='chip draft';chip.textContent='in progress';} }
+    if(ed && !ed.innerHTML.trim() && PAPER.segments[idx].blocks && PAPER.segments[idx].blocks.length)
+      ed.innerHTML=blocksToHTML(PAPER.segments[idx].blocks);
+  }catch(e){ notice('Something went wrong building this section’s questions.'); }
+}
+async function approveSegment(idx){
+  const ed=document.querySelector('.sec-ed[data-i="'+idx+'"]');
+  const txt=(ed&&ed.innerText||'').trim();
+  if(txt.length<40){ notice('Write the section first — answer its questions in your own words, then mark it done.'); return; }
+  markDirty(idx); await flushSave(idx);
+  try{
+    const r=await fetch('/api/paper/'+encodeURIComponent(AID)+'/segment/'+idx+'/approve',{method:'POST',credentials:'same-origin'});
+    if(!r.ok){ notice('Could not approve ('+r.status+').'); return; }
+    const d=await r.json(); PAPER.segments=d.segments; VIEW_IDX=null;
+    renderCanvas(); renderOutline();
+    const nxt=activeIndex();
+    if(nxt<PAPER.segments.length) await focusSection(nxt);
+    else { renderBrief(); coachSay('ai','Every section is written — by you. Read it once aloud in your own voice, then download the .docx above.'); }
+  }catch(e){ notice('Approve failed. Please try again.'); }
+}
+
+/* ── coach chat ── */
+// The coach speaks a tiny markup contract (prompted server-side): **bold**,
+// [[concept]] tags, R-numbers, "-" bullets. Render it — same concept, same
+// color, every time (hash → palette), so ideas separate visually.
+function conceptHue(str){ let h=0; for(const c of str) h=(h*31+c.charCodeAt(0))>>>0; return h%6; }
+function reEsc(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }
+function mdCoach(t, concepts){
+  let x=esc(t);
+  // legacy inline [[tags]] the model may still emit: unwrap to plain text
+  // FIRST so the single list-driven highlighter below is the only colorer
+  // (running both left stray brackets around already-colored spans)
+  x=x.replace(/\[\[([^\]\n]{1,80})\]\]/g,'$1');
+  // explicit concept list from the coach: color EVERY occurrence — same
+  // concept, same color, across the whole conversation
+  (concepts||[]).slice().sort((a,b)=>b.length-a.length).forEach(c=>{
+    const cc=esc(c.trim()); if(cc.length<3) return;
+    x=x.replace(new RegExp('(?<!>)'+reEsc(cc)+'(?![^<]*</span>)','gi'),
+      m=>'<span class="concept c'+conceptHue(c.trim().toLowerCase())+'">'+m+'</span>');
+  });
+  x=x.replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>');
+  x=x.replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,;:!?]|$)/gm,'$1<i>$2</i>');
+  x=x.replace(/\bR(\d{1,2})\b/g,'<span class="rn">R$1</span>');
+  const lines=x.split('\n'); const out=[]; let mode=null;
+  const close=()=>{ if(mode){ out.push(mode==='ul'?'</ul>':'</ol>'); mode=null; } };
+  for(const ln of lines){
+    const mU=ln.match(/^\s*[-•]\s+(.*)/), mO=ln.match(/^\s*\d+[.)]\s+(.*)/);
+    if(mU){ if(mode!=='ul'){close();out.push('<ul>');mode='ul';} out.push('<li>'+mU[1]+'</li>'); }
+    else if(mO){ if(mode!=='ol'){close();out.push('<ol>');mode='ol';} out.push('<li>'+mO[1]+'</li>'); }
+    else { close(); if(ln.trim()) out.push('<p style="margin:0 0 6px">'+ln+'</p>'); }
+  }
+  close(); return out.join('');
+}
+function coachSay(role, text, concepts){
+  const log=$('coach-log');
+  const d=document.createElement('div'); d.className='msg '+(role==='me'?'me':'ai');
+  if(role==='me'){ d.textContent=text; }
+  else{
+    let h='';
+    if(concepts&&concepts.length)
+      h+='<div class="c-legend">'+concepts.map(c=>'<span class="concept c'+conceptHue(c.trim().toLowerCase())+'">'+esc(c)+'</span>').join(' ')+'</div>';
+    d.innerHTML=h+mdCoach(text, concepts);
+  }
+  log.appendChild(d); log.scrollTop=log.scrollHeight;
+}
+async function coachAsk(){
+  const ta=$('coach-q'); const q=(ta.value||'').trim(); if(!q) return;
+  ta.value=''; ta.style.height='40px'; coachSay('me',q);
+  CHAT.push({role:'user',content:q});
+  const log=$('coach-log');
+  const w=document.createElement('div'); w.className='msg ai'; w.innerHTML='<span class="dot">●</span><span class="dot">●</span><span class="dot">●</span>';
+  log.appendChild(w); log.scrollTop=log.scrollHeight;
+  try{
+    const idx=(VIEW_IDX!=null)?VIEW_IDX:activeIndex();
+    const r=await fetch('/api/paper/'+encodeURIComponent(AID)+'/ask',{
+      method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
+      body:JSON.stringify({message:q, section:(idx<PAPER.segments.length?idx:null), history:CHAT.slice(0,-1).slice(-6)})});
+    w.remove();
+    if(!r.ok){ coachSay('ai','The coach is unavailable right now ('+r.status+'). Try again in a moment.'); return; }
+    const d=await r.json(); const a=(d.answer||'').trim();
+    coachSay('ai',a,d.concepts||[]); CHAT.push({role:'assistant',content:a});
+    if(d.grounding && d.grounding.chunks_searched){
+      const g=d.grounding, c=g.citations||{};
+      let line='Searched '+g.chunks_searched.toLocaleString()+' passages · grounded in '
+              +(g.materials||[]).length+' source'+((g.materials||[]).length===1?'':'s');
+      if(c.checked) line+=' · '+c.supported+'/'+c.checked+' citations verified';
+      if((c.stripped||[]).length) line+=' · '+c.stripped.length+' unverifiable citation'+(c.stripped.length===1?'':'s')+' removed';
+      const gv=document.createElement('div');
+      gv.style.cssText='font-size:10.5px;color:#9A9A9A;margin:-4px 4px 10px;line-height:1.5';
+      gv.textContent=line; log.appendChild(gv); log.scrollTop=log.scrollHeight;
+    }
+  }catch(e){ w.remove(); coachSay('ai','The coach hit an error. Please try again.'); }
+}
+
+/* ── ribbon ── */
+document.querySelectorAll('.rb').forEach(b=>b.addEventListener('mousedown',e=>{
+  e.preventDefault();               // keep the editor selection
+  const cmd=b.dataset.cmd;
+  if(cmd==='h3'){ document.execCommand('formatBlock',false,'h3'); return; }
+  document.execCommand(cmd,false,null);
+}));
+
+/* ── replan ── */
+async function replan(){
+  const note=($('replan-note').value||'').trim();
+  $('replan-go').disabled=true; $('replan-go').textContent='Replanning…'; notice('');
+  try{
+    const r=await fetch('/api/paper/'+encodeURIComponent(AID)+'/outline',
+      {method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
+       body:JSON.stringify({scope:'all', note})});
+    if(!r.ok){ notice('Replan failed ('+r.status+'). Try again in a moment.'); return; }
+    PAPER=await r.json(); VIEW_IDX=null;
+    $('replanbox').classList.remove('on'); $('replan-note').value='';
+    renderCriteria(); renderParked(); renderOutline(); renderCanvas();
+    await focusSection(Math.min(activeIndex(),PAPER.segments.length-1),{scroll:false});
+  }catch(e){ notice('Replan failed. Please try again.'); }
+  finally{ $('replan-go').disabled=false; $('replan-go').textContent='Replan now'; }
+}
+
+/* ── right-click Socratic coaching on the canvas ── */
+const ctx=$('ctxmenu'); let ctxTarget=null;
+document.addEventListener('contextmenu',e=>{
+  const ed=e.target.closest('.sec-ed'); if(!ed) return;
+  const sel=(window.getSelection().toString()||'').trim();
+  if(!sel){ ctx.classList.remove('on'); return; }
+  e.preventDefault();
+  const para=(e.target.closest('p,h3')||ed);
+  ctxTarget={span:sel, paragraph:(para.innerText||'').trim()};
+  $('ctx-span').textContent = sel.length>32? sel.slice(0,32)+'…' : sel;
+  ctx.style.left=Math.min(e.clientX, window.innerWidth-230)+'px';
+  ctx.style.top=Math.min(e.clientY, window.innerHeight-210)+'px';
+  ctx.classList.add('on');
+});
+document.addEventListener('click',()=>ctx.classList.remove('on'));
+document.addEventListener('scroll',()=>ctx.classList.remove('on'),true);
+ctx.querySelectorAll('button').forEach(btn=>btn.addEventListener('click',async e=>{
+  e.stopPropagation(); ctx.classList.remove('on');
+  if(!ctxTarget) return;
+  const t=ctxTarget;
+  coachSay('me',(btn.dataset.a==='probe'?'Probe: “':'Sources for: “')+t.span.slice(0,80)+'”');
+  const log=$('coach-log');
+  const w=document.createElement('div'); w.className='msg ai'; w.innerHTML='<span class="dot">●</span><span class="dot">●</span><span class="dot">●</span>';
+  log.appendChild(w); log.scrollTop=log.scrollHeight;
+  try{
+    const r=await fetch('/api/paper/'+encodeURIComponent(AID)+'/rewrite-span',{
+      method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
+      body:JSON.stringify({action:btn.dataset.a, span:t.span, paragraph:t.paragraph})});
+    w.remove();
+    if(!r.ok){ coachSay('ai','Could not get coaching ('+r.status+').'); return; }
+    const d=await r.json(); coachSay('ai',(d.result||'').trim(),d.concepts||[]);
+  }catch(err){ w.remove(); coachSay('ai','Coaching failed. Please try again.'); }
+}));
+
+/* ── boot ── */
+async function ensureStarted(){
+  let r=await fetch('/api/paper/'+encodeURIComponent(AID),{credentials:'same-origin'});
+  if(r.ok){ PAPER=await r.json(); }
+  if(!PAPER || !(PAPER.outline&&PAPER.outline.length)){
+    $('boot-status').classList.add('on');
+    $('boot-status').innerHTML='<span class="dot">●</span><span class="dot">●</span><span class="dot">●</span> planning your paper…';
+    r=await fetch('/api/paper/'+encodeURIComponent(AID)+'/start',
+      {method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({scope:'all'})});
+    if(!r.ok){ $('boot-status').classList.remove('on'); notice('Could not start the paper ('+r.status+').'); return false; }
+    PAPER=await r.json();
+  }
+  $('boot-status').classList.remove('on'); $('boot-status').innerHTML=''; return true;
+}
+['dl-docx','dl-pdf'].forEach(id=>$(id).addEventListener('click',e=>{
+  if($(id).getAttribute('href')==='#'){
+    e.preventDefault();
+    notice('Nothing to export yet — write a section on the canvas first. The export carries your own words only.');
+  }
+}));
+
+(async function boot(){
+  $('coach-send').addEventListener('click',coachAsk);
+  $('coach-q').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();coachAsk();} });
+  $('coach-q').addEventListener('input',function(){ this.style.height='40px'; this.style.height=Math.min(160,this.scrollHeight)+'px'; });
+  if(!(await ensureStarted())) return;
+  $('replan-btn').style.display='inline';
+  $('replan-btn').addEventListener('click',()=>$('replanbox').classList.toggle('on'));
+  $('replan-cancel').addEventListener('click',()=>$('replanbox').classList.remove('on'));
+  $('replan-go').addEventListener('click',replan);
+  $('requestion-btn').addEventListener('click',()=>{
+    const idx=(VIEW_IDX!=null)?VIEW_IDX:activeIndex();
+    if(idx<PAPER.segments.length) briefSegment(idx,'give me a different angle on these questions');
+  });
+  renderCriteria(); renderParked(); renderOutline(); renderCanvas();
+  const act=activeIndex();
+  await focusSection(Math.min(act,PAPER.segments.length-1),{scroll:false});
+})();
+/* ── draggable split between the Socratic rail and the canvas ── */
+(function(){
+  const bar=$('splitbar'), rail=document.querySelector('.rail');
+  const saved=parseInt(localStorage.getItem('apostles.paper.railw')||'',10);
+  if(saved>=300&&saved<=680) rail.style.width=saved+'px';
+  let drag=false;
+  bar.addEventListener('pointerdown',e=>{
+    drag=true; bar.classList.add('on'); document.body.classList.add('resizing');
+    bar.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  bar.addEventListener('pointermove',e=>{
+    if(!drag) return;
+    const w=Math.max(300,Math.min(680,e.clientX-rail.getBoundingClientRect().left));
+    rail.style.width=w+'px';
+  });
+  const end=e=>{
+    if(!drag) return;
+    drag=false; bar.classList.remove('on'); document.body.classList.remove('resizing');
+    localStorage.setItem('apostles.paper.railw', parseInt(rail.style.width,10)||430);
+  };
+  bar.addEventListener('pointerup',end); bar.addEventListener('pointercancel',end);
+  bar.addEventListener('dblclick',()=>{ rail.style.width='430px'; localStorage.removeItem('apostles.paper.railw'); });
+})();
+window.addEventListener('beforeunload',e=>{ if(DIRTY.size){ e.preventDefault(); e.returnValue=''; } });
+</script>
+</body>
+</html>

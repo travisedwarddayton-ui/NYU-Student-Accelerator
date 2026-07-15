@@ -1,0 +1,35 @@
+{
+  "name": "dio-agents",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsx watch src/index.ts",
+    "test": "vitest run --exclude '**/*.integration.test.ts'",
+    "test:watch": "vitest --exclude '**/*.integration.test.ts'",
+    "test:integration": "vitest run **/*.integration.test.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.52.0",
+    "@langchain/core": "^1.1.47",
+    "@langchain/langgraph": "^1.3.2",
+    "express": "^4.21.0",
+    "falkordb": "^6.0.0",
+    "mongodb": "^6.12.0",
+    "neo4j-driver": "^5.27.0",
+    "open-multi-agent": "file:./open-multi-agent.tgz",
+    "puppeteer-core": "^24.40.0",
+    "zod": "^3.23.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "vitest": "^4.1.7"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

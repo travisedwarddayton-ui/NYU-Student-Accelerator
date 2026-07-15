@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mastery Map · Apostles</title>
+{% include "_theme.html" %}
+<style>
+  .page{padding:26px 24px 60px;max-width:1000px;margin:0 auto;width:100%}
+  .page-head h1{font-size:22px;font-weight:700;color:#1B1B1B}
+  .page-sub{color:#5B5B5B;font-size:13.5px;margin:4px 0 20px}
+  .loading{color:#9A9A9A;font-size:13px;padding:26px 4px}
+  .dot{display:inline-block;animation:blink 1.2s infinite;color:#3B29FF}
+  .dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+  @keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:1}}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin:0 0 18px;font-size:11.5px;color:#5B5B5B}
+  .legend .sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .course{background:#fff;border:1px solid #DFDFDF;border-radius:14px;margin-bottom:18px;overflow:hidden}
+  .chead{display:flex;align-items:baseline;gap:12px;padding:16px 20px;border-bottom:1px solid #F0F0F0;flex-wrap:wrap}
+  .chead .code{font-size:11px;font-weight:800;letter-spacing:.8px;color:#3B29FF;text-transform:uppercase}
+  .chead .t{font-size:15.5px;font-weight:700;flex:1;min-width:200px}
+  .chead .agg{font-size:12px;color:#5B5B5B}
+  .wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:16px 20px}
+  .wk{border:1px solid #E7E7EF;border-radius:10px;padding:11px 12px;cursor:pointer;background:#FBFBFD;
+    display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;touch-action:manipulation}
+  @media(hover:hover){ .wk:hover{border-color:#3B29FF} }
+  .wk .ti{font-size:12px;font-weight:600;color:#1B1B1B;line-height:1.35;min-height:32px}
+  .wk .st{align-self:flex-start;font-size:9.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;
+    padding:2px 8px;border-radius:10px}
+  .wk .m{font-size:10.5px;color:#8A8A8A}
+  .st.strong{background:#E7F7EE;color:#147A46}
+  .st.working{background:#FBEBC2;color:#8A5A06}
+  .st.weak{background:#FDE3E3;color:#B42525}
+  .st.untouched{background:#EFEFEF;color:#8A8A8A}
+  .wk[data-status=strong]{border-color:#BEE3CD}
+  .wk[data-status=weak]{border-color:#F3BBBB}
+  .drill{display:none;margin:0 20px 16px;padding:14px 16px;background:#F8F8FC;border:1px solid #E7E7EF;border-radius:10px}
+  .drill.on{display:block}
+  .drill h4{font-size:12px;font-weight:700;margin-bottom:8px}
+  .drill .miss{font-size:12.5px;color:#4A4A4A;margin:5px 0;padding-left:14px;position:relative;line-height:1.5}
+  .drill .miss::before{content:'✗';position:absolute;left:0;color:#B42525;font-weight:700}
+  .drill .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .drill a.act{font-size:12px;font-weight:700;color:#3B29FF;border:1px solid #D9D4FF;border-radius:8px;
+    padding:7px 12px;text-decoration:none;background:#fff}
+  .drill .pp{font-size:12.5px;color:#4A4A4A;margin:4px 0}
+  .empty{color:#9A9A9A;font-size:13px;padding:14px 20px}
+  @media(max-width:720px){ .page{padding:18px 14px 48px} .wgrid{grid-template-columns:repeat(2,1fr);padding:12px 14px} }
+</style>
+</head>
+<body>
+<div class="ap-shell">
+  {% include "_topnav.html" %}
+  <div class="page">
+    <div class="page-head"><h1>Mastery Map</h1></div>
+    <p class="page-sub">Your demonstrated trajectory, week by week — built from your own quiz answers, papers, and grades. The Coach reads the same map.</p>
+    <div class="legend">
+      <span><span class="sw" style="background:#2FA96C"></span>Strong (≥80%)</span>
+      <span><span class="sw" style="background:#E8B93B"></span>Working (50–79%)</span>
+      <span><span class="sw" style="background:#D64545"></span>Worth revisiting (&lt;50%)</span>
+      <span><span class="sw" style="background:#C9C9C9"></span>No signal yet</span>
+    </div>
+    <div id="map"></div>
+    <div id="loading" class="loading">Reading your trajectory <span class="dot">●</span><span class="dot">●</span><span class="dot">●</span></div>
+  </div>
+</div>
+
+<script>
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+const $=id=>document.getElementById(id);
+
+async function load(){
+  let d;
+  try{ d=await fetch('/api/mastery',{credentials:'same-origin'}).then(r=>r.json()); }
+  catch(e){ $('loading').textContent='Could not load — please refresh.'; return; }
+  $('loading').style.display='none';
+  const courses=d.courses||[];
+  if(!courses.length){ $('map').innerHTML='<div class="empty">No courses synced yet.</div>'; return; }
+  $('map').innerHTML=courses.map((c,ci)=>{
+    const agg=c.course_quiz?('whole-course quizzes: '+c.course_quiz.correct+'/'+c.course_quiz.attempts+' ('+c.course_quiz.pct+'%)'):'';
+    const grades=(c.grades||[]).length?(' · graded work: '+c.grades.map(g=>g.pct+'%').join(', ')):'';
+    return '<div class="course"><div class="chead">'
+      +'<span class="code">'+esc(c.code)+'</span><span class="t">'+esc(c.title)+'</span>'
+      +'<span class="agg">'+esc(agg+grades)+'</span></div>'
+      +((c.weeks||[]).length
+        ? '<div class="wgrid">'+c.weeks.map((w,wi)=>{
+            const lbl={strong:'Strong',working:'Working',weak:'Revisit',untouched:'No signal'}[w.status];
+            const meta=w.quiz?(w.quiz.correct+'/'+w.quiz.attempts+' quiz'):(w.papers.some(p=>p.total)?'paper in progress':'not yet studied');
+            return '<button class="wk" data-status="'+w.status+'" data-ci="'+ci+'" data-wi="'+wi+'">'
+              +'<span class="ti">'+esc(w.title)+'</span>'
+              +'<span class="st '+w.status+'">'+lbl+'</span>'
+              +'<span class="m">'+esc(meta)+'</span></button>';
+          }).join('')+'</div><div class="drill" id="drill-'+ci+'"></div>'
+        : '<div class="empty">No weeks synced for this course yet.</div>');
+  }).join('');
+  document.querySelectorAll('.wk').forEach(b=>b.addEventListener('click',()=>{
+    const c=courses[+b.dataset.ci], w=c.weeks[+b.dataset.wi];
+    const el=$('drill-'+b.dataset.ci);
+    let h='<h4>'+esc(w.title)+'</h4>';
+    if(w.quiz) h+='<div class="pp">Quiz record: '+w.quiz.correct+'/'+w.quiz.attempts+' ('+w.quiz.pct+'%)</div>';
+    (w.papers||[]).forEach(p=>{ h+='<div class="pp">📝 '+esc(p.title)+': '+(p.total?(p.approved+'/'+p.total+' sections done'):'not started')+'</div>'; });
+    if((w.misses||[]).length){ h+='<h4 style="margin-top:10px">Questions you missed</h4>'+w.misses.map(m=>'<div class="miss">'+esc(m)+'</div>').join(''); }
+    h+='<div class="row">'
+      +'<a class="act" href="/course/'+encodeURIComponent(c.offering_id)+'/week/'+encodeURIComponent(w.lesson_id)+'">Open the week →</a>'
+      +'<a class="act" href="/quizlets">Quiz this unit →</a>'
+      +((w.papers||[]).filter(p=>p.id).map(p=>'<a class="act" href="/paper/'+encodeURIComponent(p.id)+'">Continue the paper →</a>').join(''))
+      +'</div>';
+    el.innerHTML=h; el.classList.add('on');
+    el.scrollIntoView({behavior:'smooth',block:'nearest'});
+  }));
+}
+load();
+</script>
+</body>
+</html>
