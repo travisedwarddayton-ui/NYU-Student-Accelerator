@@ -36,7 +36,7 @@ _COLLECTION = "chat_fallback_cache"
 
 
 SYSTEM = """/no_think
-You are Apostles, a college study assistant.  The student just asked a
+You are Accelerator, a college study assistant.  The student just asked a
 question on the indicated surface (today / course / concept), but
 their semantic graph has NO directly-retrieved reading or lecture
 passages for this question.  You DO have access to auxiliary signals

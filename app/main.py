@@ -252,7 +252,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Apostles Platform",
+    title="Accelerator Platform",
     description="AI student assistant with semantic knowledge graph",
     version="0.4.0",
     lifespan=lifespan,
@@ -306,7 +306,7 @@ app.include_router(quizlets_router, prefix="/api", tags=["quizlets"])
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "service": "apostles-platform"}
+    return {"status": "ok", "service": "accelerator-platform"}
 
 
 @app.get("/logout")

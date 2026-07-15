@@ -1,5 +1,5 @@
 [Unit]
-Description=Guarded BGSAVE + rotated backup of apostles FalkorDB
+Description=Guarded BGSAVE + rotated backup of accelerator FalkorDB
 Requires=docker.service
 After=docker.service
 

@@ -1,4 +1,4 @@
-/* Apostles dark mode (v1) — universal inversion with media re-inversion.
+/* Accelerator dark mode (v1) — universal inversion with media re-inversion.
    One include per page: <script src="/static/dark.js" defer></script>.
    Persists in localStorage('ap-theme'); defaults to the OS preference.
    v1 note: root-filter inversion is the pragmatic whole-app approach (the
@@ -16,7 +16,7 @@
     '#ap-darkbtn{position:fixed;right:14px;bottom:14px;z-index:99999;width:38px;height:38px;',
     'border-radius:50%;border:1px solid #D8D8D8;background:#fff;color:#444;font-size:17px;',
     'cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.18);line-height:1;padding:0}',
-    '#ap-darkbtn:hover{border-color:#3B29FF}'
+    '#ap-darkbtn:hover{border-color:#57068C}'
   ].join('\n');
   var style = document.createElement('style');
   style.textContent = css;

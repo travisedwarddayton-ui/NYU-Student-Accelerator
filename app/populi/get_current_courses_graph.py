@@ -7,7 +7,7 @@ the course rows with a DOM-validated XPath.
 
 Why a browser (not the ``api2`` bearer path): Populi's student surface is a JS
 SPA behind a username/password (+ optional MFA "Security Device Code") login;
-the student-session route is the one Apostles can actually use for a portal
+the student-session route is the one Accelerator can actually use for a portal
 login. See ``docs/HANDOFF.md``.
 
 Layout confirmed live (2026-07-07, tdayton25@gme.populiweb.com):

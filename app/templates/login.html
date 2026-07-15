@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Apostles — Sign In{% endblock %}
+{% block title %}NYU Student Accelerator — Sign In{% endblock %}
 {% block body_class %}login-body{% endblock %}
 
 {% block chrome %}{% endblock %}
@@ -14,8 +14,8 @@
 
     <div class="login-card">
         <div class="login-brand">
-            <h1 class="brand-mark">apostles</h1>
-            <p class="brand-tagline">Your AI campus assistant</p>
+            <h1 class="brand-mark">accelerator</h1>
+            <p class="brand-tagline">The AI campus assistant for NYU students</p>
         </div>
 
         <!-- Step indicator -->
@@ -139,12 +139,12 @@
                 <div class="pulse-dot"></div>
             </div>
             <h2 id="done-title">Connecting to your portal...</h2>
-            <p class="step-sub" id="done-sub">Apostles is signing in and discovering your services.</p>
+            <p class="step-sub" id="done-sub">Accelerator is signing in and discovering your services.</p>
         </div>
 
         <p class="login-footer">
             Your credentials are sent to Populi directly.<br>
-            Apostles never stores your password.
+            Accelerator never stores your password.
         </p>
     </div>
 </div>
@@ -153,7 +153,7 @@
 {% block scripts %}
 <script>
 // --- Populi school ---
-// Apostles connects to the student's school on Populi (<school>.populiweb.com).
+// Accelerator connects to the student's school on Populi (<school>.populiweb.com).
 // There is no institution list: the student types their school's Populi
 // subdomain (or full address) and we derive the portal URL + domain from it.
 let selectedUni = null;   // { name, domain, portal } — set from the Populi address
@@ -298,7 +298,7 @@ async function doLogin() {
 
             document.getElementById('done-title').textContent = 'Connected!';
             document.getElementById('done-sub').textContent =
-                `Signed in to ${selectedUni ? selectedUni.name : domain}. Apostles is syncing your courses...`;
+                `Signed in to ${selectedUni ? selectedUni.name : domain}. Accelerator is syncing your courses...`;
 
             setTimeout(() => { window.location.href = '/dashboard'; }, 1500);
         } else {
@@ -357,7 +357,7 @@ async function doSubmitSmsCode() {
             document.querySelectorAll('.steps .step').forEach(s => s.classList.add('done'));
             document.getElementById('done-title').textContent = 'Connected!';
             document.getElementById('done-sub').textContent =
-                `Signed in to ${selectedUni ? selectedUni.name : _mfaContext.university_domain}. Apostles is syncing your courses...`;
+                `Signed in to ${selectedUni ? selectedUni.name : _mfaContext.university_domain}. Accelerator is syncing your courses...`;
             setTimeout(() => { window.location.href = '/dashboard'; }, 1500);
             return;
         }
@@ -409,7 +409,7 @@ async function doConfirm() {
             document.querySelectorAll('.steps .step').forEach(s => s.classList.add('done'));
             document.getElementById('done-title').textContent = 'Connected!';
             document.getElementById('done-sub').textContent =
-                `Signed in to ${selectedUni ? selectedUni.name : _mfaContext.university_domain}. Apostles is syncing your courses...`;
+                `Signed in to ${selectedUni ? selectedUni.name : _mfaContext.university_domain}. Accelerator is syncing your courses...`;
             setTimeout(() => { window.location.href = '/dashboard'; }, 1500);
         } else {
             document.getElementById('mfa-error').textContent =

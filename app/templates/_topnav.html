@@ -3,9 +3,9 @@
     {% if institution and institution.logo_url %}
     <img class="brandlogo" src="{{ institution.logo_url }}" alt="{{ institution.name or student.school or 'School' }}" />
     {% else %}
-    <svg width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M8 10v12a12 12 0 0 0 24 0V10" stroke="#3B29FF" stroke-width="5" stroke-linecap="round"/><circle cx="20" cy="14" r="4" fill="#3B29FF"/></svg>
+    <svg width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M8 10v12a12 12 0 0 0 24 0V10" stroke="#57068C" stroke-width="5" stroke-linecap="round"/><circle cx="20" cy="14" r="4" fill="#57068C"/></svg>
     {% endif %}
-    <span class="wm"><span class="name">Apostles</span><span class="sub">{{ student.school or 'Student Accelerator' }}</span></span>
+    <span class="wm"><span class="name">Accelerator</span><span class="sub">{{ student.school or 'NYU Students' }}</span></span>
   </a>
   <nav class="links">
     <a href="/dashboard"{% if request.url.path == '/dashboard' %} class="active"{% endif %}>Dashboard</a>

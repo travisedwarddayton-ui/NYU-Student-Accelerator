@@ -4,15 +4,15 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#FFFFFF" />
-<title>{{ week.title }} — {{ course.code or course.title }} — Apostles</title>
+<title>{{ week.title }} — {{ course.code or course.title }} — Accelerator</title>
 {% include "_theme.html" %}
 <style>
   .page{padding:22px 28px 60px;max-width:900px;margin:0 auto;width:100%}
   .crumb{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#5B5B5B;margin-bottom:18px}
-  .crumb a{color:#3B29FF}.crumb .sep{color:#C7C7C7}
+  .crumb a{color:#57068C}.crumb .sep{color:#C7C7C7}
   .crumb strong{color:#1B1B1B;font-weight:600}
   .wk-hero{background:#fff;border:1px solid #DFDFDF;border-radius:8px;padding:24px 26px;margin-bottom:22px}
-  .eyebrow{font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#3B29FF;margin-bottom:8px}
+  .eyebrow{font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#57068C;margin-bottom:8px}
   .wk-title{font-size:24px;font-weight:700;line-height:1.2;color:#101010}
   .wk-counts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
   .pill{font-size:12px;font-weight:500;padding:5px 12px;border-radius:20px;border:1px solid #DFDFDF;color:#5B5B5B}
@@ -24,16 +24,16 @@
   .file{display:flex;align-items:center;gap:14px;padding:13px 20px;border-bottom:1px solid #F0F0F0;transition:background 140ms}
   .file:last-child{border-bottom:none}
   .file:hover{background:#FAFAFF}
-  .file-ic{flex:0 0 auto;width:34px;height:34px;border-radius:9px;background:#EDEBFF;color:#3B29FF;display:grid;place-items:center}
+  .file-ic{flex:0 0 auto;width:34px;height:34px;border-radius:9px;background:#EDEBFF;color:#57068C;display:grid;place-items:center}
   .file-ic.link{background:#E7F5EE;color:#1A9E5C}
   .file-ic.asg{background:#FFF3E2;color:#B45309}
   .file-main{flex:1;min-width:0}
   .file-name{font-size:13.5px;font-weight:600;color:#1B1B1B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .file-meta{display:flex;gap:10px;font-size:11.5px;color:#9A9A9A;margin-top:2px}
-  .file-open{font-size:11px;font-weight:700;letter-spacing:.5px;color:#3B29FF;white-space:nowrap}
+  .file-open{font-size:11px;font-weight:700;letter-spacing:.5px;color:#57068C;white-space:nowrap}
   .st{font-size:10.5px;font-weight:700;letter-spacing:.4px;padding:3px 9px;border-radius:12px;white-space:nowrap}
   .st.todo{background:#F3F3F3;color:#6B6B6B}
-  .st.doing{background:#EDEBFF;color:#3B29FF}
+  .st.doing{background:#EDEBFF;color:#57068C}
   .st.done{background:#E7F5EE;color:#1A9E5C}
   .st.disc{background:#FFF3E2;color:#B45309}
   .file-ic.disc{background:#FFF3E2;color:#B45309}
@@ -46,12 +46,12 @@
     border-radius:9px;font-size:12.5px;line-height:1.6}
   .fbnote strong{font-weight:700}
   .kp{margin:0 22px 18px;padding:13px 16px;background:#F6F5FF;border:1px solid #E6E3FF;border-radius:10px}
-  .kp-h{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#3B29FF;margin-bottom:7px}
+  .kp-h{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#57068C;margin-bottom:7px}
   .kp-dots{font-weight:400;letter-spacing:0;text-transform:none;color:#9A9A9A}
   .kp ul{margin:0 0 0 18px;font-size:13.5px;line-height:1.6;color:#2A2A2A}
   .kp li{margin:4px 0}
   .wknav{display:flex;justify-content:space-between;margin-top:22px;font-size:13px;font-weight:600}
-  .wknav a{color:#3B29FF}
+  .wknav a{color:#57068C}
   /* mobile: rows wrap — icon+text own the first line; status chip and the
      action link drop to a second line instead of painting over the meta text */
   @media(max-width:720px){
@@ -89,7 +89,7 @@
     {% if week.summary %}
     <section class="mcard">
       <div class="mhead">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3B29FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#57068C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
         From your professor
       </div>
       <div class="prose">{{ week.summary }}</div>

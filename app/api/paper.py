@@ -1,6 +1,6 @@
 """Socratic paper-builder API (Travis, 2026-07-10: no AI-written prose, ever).
 
-The student writes every word. Apostles builds the framework, asks stimulating
+The student writes every word. Accelerator builds the framework, asks stimulating
 questions grounded in the course material, and points at the readings — a
 writing tutor colleges can inspect end-to-end without finding a paper mill.
 

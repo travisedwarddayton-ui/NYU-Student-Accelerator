@@ -3,27 +3,27 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Mastery Map · Apostles</title>
+<title>Mastery Map · Accelerator</title>
 {% include "_theme.html" %}
 <style>
   .page{padding:26px 24px 60px;max-width:1000px;margin:0 auto;width:100%}
   .page-head h1{font-size:22px;font-weight:700;color:#1B1B1B}
   .page-sub{color:#5B5B5B;font-size:13.5px;margin:4px 0 20px}
   .loading{color:#9A9A9A;font-size:13px;padding:26px 4px}
-  .dot{display:inline-block;animation:blink 1.2s infinite;color:#3B29FF}
+  .dot{display:inline-block;animation:blink 1.2s infinite;color:#57068C}
   .dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
   @keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:1}}
   .legend{display:flex;gap:14px;flex-wrap:wrap;margin:0 0 18px;font-size:11.5px;color:#5B5B5B}
   .legend .sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
   .course{background:#fff;border:1px solid #DFDFDF;border-radius:14px;margin-bottom:18px;overflow:hidden}
   .chead{display:flex;align-items:baseline;gap:12px;padding:16px 20px;border-bottom:1px solid #F0F0F0;flex-wrap:wrap}
-  .chead .code{font-size:11px;font-weight:800;letter-spacing:.8px;color:#3B29FF;text-transform:uppercase}
+  .chead .code{font-size:11px;font-weight:800;letter-spacing:.8px;color:#57068C;text-transform:uppercase}
   .chead .t{font-size:15.5px;font-weight:700;flex:1;min-width:200px}
   .chead .agg{font-size:12px;color:#5B5B5B}
   .wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:16px 20px}
   .wk{border:1px solid #E7E7EF;border-radius:10px;padding:11px 12px;cursor:pointer;background:#FBFBFD;
     display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;touch-action:manipulation}
-  @media(hover:hover){ .wk:hover{border-color:#3B29FF} }
+  @media(hover:hover){ .wk:hover{border-color:#57068C} }
   .wk .ti{font-size:12px;font-weight:600;color:#1B1B1B;line-height:1.35;min-height:32px}
   .wk .st{align-self:flex-start;font-size:9.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;
     padding:2px 8px;border-radius:10px}
@@ -40,7 +40,7 @@
   .drill .miss{font-size:12.5px;color:#4A4A4A;margin:5px 0;padding-left:14px;position:relative;line-height:1.5}
   .drill .miss::before{content:'✗';position:absolute;left:0;color:#B42525;font-weight:700}
   .drill .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-  .drill a.act{font-size:12px;font-weight:700;color:#3B29FF;border:1px solid #D9D4FF;border-radius:8px;
+  .drill a.act{font-size:12px;font-weight:700;color:#57068C;border:1px solid #D9D4FF;border-radius:8px;
     padding:7px 12px;text-decoration:none;background:#fff}
   .drill .pp{font-size:12.5px;color:#4A4A4A;margin:4px 0}
   .empty{color:#9A9A9A;font-size:13px;padding:14px 20px}

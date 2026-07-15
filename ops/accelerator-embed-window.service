@@ -1,0 +1,9 @@
+[Unit]
+Description=Accelerator nightly embed window (GPU swap + drain pending embeds)
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/accelerator-embed-window.sh
+TimeoutStartSec=25min

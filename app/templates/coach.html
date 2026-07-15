@@ -4,12 +4,12 @@
 <script src="/static/dark.js" defer></script>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Coach · Apostles</title>
+<title>Coach · Accelerator</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{background:#EDEDED}
   body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#1B1B1B;font-size:14px;line-height:1.4;-webkit-font-smoothing:antialiased}
-  a{color:#3B29FF;text-decoration:none}a:hover{color:#2A1BD6}
+  a{color:#57068C;text-decoration:none}a:hover{color:#330662}
   .app{min-height:100vh;background:#EDEDED;display:flex;flex-direction:column}
   header.nav{background:#fff;border-bottom:1px solid #E2E2E2;display:flex;align-items:center;gap:36px;padding:0 28px;height:64px;position:sticky;top:0;z-index:50}
   .brand{display:flex;align-items:center;gap:10px}
@@ -18,7 +18,7 @@
   .brand .name{font-size:22px;font-weight:800;letter-spacing:1.5px;color:#101010;text-transform:uppercase}
   .brand .sub{font-size:10px;font-weight:600;color:#5B5B5B;margin-top:3px}
   nav.links{display:flex;align-items:center;gap:28px;font-size:15px}
-  nav.links a{color:#1B1B1B;font-weight:500}nav.links a.active{color:#3B29FF;font-weight:600}nav.links a:hover{color:#3B29FF}
+  nav.links a{color:#1B1B1B;font-weight:500}nav.links a.active{color:#57068C;font-weight:600}nav.links a:hover{color:#57068C}
   .signout{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:500;color:#5B5B5B;white-space:nowrap}
   .signout:hover{color:#C0392B}
   /* single-column chat */
@@ -31,12 +31,12 @@
   .intro p{color:#5B5B5B;font-size:14px;margin-bottom:22px}
   .starters{display:flex;flex-direction:column;gap:10px;text-align:left}
   .starter{background:#fff;border:1px solid #DFDFDF;border-radius:10px;padding:13px 16px;font-size:13.5px;color:#241B6B;cursor:pointer}
-  .starter:hover{border-color:#3B29FF;background:#F7F6FF}
+  .starter:hover{border-color:#57068C;background:#F7F6FF}
   /* messages */
   .msg{display:flex;gap:12px;max-width:100%}
   .msg .av{width:28px;height:28px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff}
   .msg.u{justify-content:flex-end}
-  .msg.u .txt{background:#3B29FF;color:#fff;padding:11px 15px;border-radius:14px 14px 4px 14px;max-width:80%;white-space:pre-wrap;line-height:1.5}
+  .msg.u .txt{background:#57068C;color:#fff;padding:11px 15px;border-radius:14px 14px 4px 14px;max-width:80%;white-space:pre-wrap;line-height:1.5}
   .msg.a .av{background:#14142B}
   .msg.a .txt{flex:1;min-width:0;white-space:pre-wrap;line-height:1.6;font-size:14.5px;padding-top:3px}
   .cites{margin-top:11px;display:flex;flex-wrap:wrap;gap:6px}
@@ -61,32 +61,32 @@
   .fbrow{display:flex;align-items:center;gap:8px;margin-top:12px}
   .fblabel{font-size:11px;color:#9A9A9A}
   .fbbtn{border:1px solid #E2E2E2;background:#fff;border-radius:16px;padding:3px 11px;font-size:14px;cursor:pointer;line-height:1}
-  .fbbtn:hover{border-color:#3B29FF}
-  .fbbtn.sel{background:#F3F1FF;border-color:#3B29FF}
+  .fbbtn:hover{border-color:#57068C}
+  .fbbtn.sel{background:#F3F1FF;border-color:#57068C}
   .fbrow.done .fbbtn:not(.sel){opacity:.35}
   .fbrow.done .fblabel{color:#137A3B}
   /* concept diagram (C4) */
   .cdia{margin-top:12px}
   .cdia .cdia-head{font-size:12px;color:#8A8A8A;display:flex;align-items:center;gap:7px;padding:4px 0}
   .cdia details{border:1px solid #E6E3FF;border-radius:10px;background:#FBFAFF;overflow:hidden}
-  .cdia summary{cursor:pointer;list-style:none;padding:9px 13px;font-size:12.5px;font-weight:700;color:#3B29FF}
+  .cdia summary{cursor:pointer;list-style:none;padding:9px 13px;font-size:12.5px;font-weight:700;color:#57068C}
   .cdia summary::-webkit-details-marker{display:none}
   .cdia summary:hover{background:#F3F1FF}
   .cdia .cdia-body{padding:8px 13px 13px;text-align:center;background:#fff;border-top:1px solid #EDEBFF}
   .cdia .cdia-body img{max-width:100%;height:auto;border-radius:6px}
-  .cdia .cdia-open{display:inline-block;margin-top:8px;font-size:11.5px;font-weight:600;color:#3B29FF}
+  .cdia .cdia-open{display:inline-block;margin-top:8px;font-size:11.5px;font-weight:600;color:#57068C}
   .cdia .cdia-body img{cursor:zoom-in}
   .cdia summary .cdia-fs{float:right;font-weight:600;color:#6D5BE0}
-  .cdia summary .cdia-fs:hover{color:#3B29FF}
+  .cdia summary .cdia-fs:hover{color:#57068C}
   .cdia-openbtn{display:flex;align-items:center;justify-content:space-between;width:100%;background:#FBFAFF;
     border:1px solid #E6E3FF;border-radius:10px;padding:12px 14px;font:inherit;font-size:13.5px;font-weight:700;
-    color:#3B29FF;cursor:pointer}
+    color:#57068C;cursor:pointer}
   .cdia-openbtn:hover{background:#F3F1FF}
   /* always-open inline diagram (no click needed to see it) */
   .cdia .cdia-cap{display:flex;align-items:center;justify-content:space-between;padding:9px 13px;font-size:12.5px;
-    font-weight:700;color:#3B29FF;background:#FBFAFF;border:1px solid #E6E3FF;border-bottom:none;border-radius:10px 10px 0 0}
+    font-weight:700;color:#57068C;background:#FBFAFF;border:1px solid #E6E3FF;border-bottom:none;border-radius:10px 10px 0 0}
   .cdia .cdia-cap .cdia-fs{border:none;background:none;font:inherit;font-size:11.5px;font-weight:600;color:#6D5BE0;cursor:pointer;padding:0}
-  .cdia .cdia-cap .cdia-fs:hover{color:#3B29FF}
+  .cdia .cdia-cap .cdia-fs:hover{color:#57068C}
   .cdia .cdia-body{border:1px solid #E6E3FF;border-radius:0 0 10px 10px}
   /* mobile serves a portrait (tall/narrow) variant that fits the screen width fully */
   @media(max-width:820px){ .cdia .cdia-body img{max-width:100%;height:auto} }
@@ -109,14 +109,14 @@
   }
   .tsec.east{background:#FBF3DC;border-color:#B8860B}.tsec.east .thdr{color:#7A5B12}
   .tsec.west{background:#F6E7EA;border-color:#8B2635}.tsec.west .thdr{color:#7A1F2B}
-  .tsec.course{background:#F4F3FF;border-color:#3B29FF}.tsec.course .thdr{color:#35309A}
+  .tsec.course{background:#F4F3FF;border-color:#57068C}.tsec.course .thdr{color:#35309A}
   .tsec.synth{background:#F1F1F6;border-color:#14142B}.tsec.synth .thdr{color:#14142B}
   .plainans{line-height:1.62;font-size:14.5px}
-  .plainans p{margin:0 0 8px}.plainans p:last-child{margin:0}.plainans strong{color:#3B29FF;font-weight:700}
+  .plainans p{margin:0 0 8px}.plainans p:last-child{margin:0}.plainans strong{color:#57068C;font-weight:700}
   .plainans em{font-style:italic}.plainans code{background:#EEEBFF;color:#4B3BD6;padding:1px 5px;border-radius:4px;font-size:.9em}
   .plainans .mdl{list-style:none;margin:6px 0;padding:0;display:flex;flex-direction:column;gap:5px}
   .plainans .mdl li{position:relative;padding-left:15px;line-height:1.55}
-  .plainans .mdl li::before{content:"\203A";position:absolute;left:2px;color:#3B29FF;font-weight:800}
+  .plainans .mdl li::before{content:"\203A";position:absolute;left:2px;color:#57068C;font-weight:800}
   /* Turabian references grouped by tradition */
   .refs{margin-top:13px}
   .refs .rtitle{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#9A9A9A;margin-bottom:2px}
@@ -134,23 +134,23 @@
   /* composer */
   .composer{padding:12px 20px 22px;position:sticky;bottom:0;background:linear-gradient(to top,#EDEDED 70%,transparent)}
   .cbox{display:flex;gap:10px;align-items:flex-end;background:#fff;border:1px solid #D6D6D6;border-radius:14px;padding:8px 8px 8px 16px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
-  .cbox:focus-within{border-color:#3B29FF}
+  .cbox:focus-within{border-color:#57068C}
   .cbox textarea{flex:1;resize:none;border:0;outline:0;font-family:inherit;font-size:14.5px;line-height:1.5;max-height:160px;padding:6px 0;background:transparent}
-  .send{background:#3B29FF;color:#fff;border:0;border-radius:10px;width:38px;height:38px;flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
-  .send:hover{background:#2A1BD6}.send:disabled{opacity:.5;cursor:default}
+  .send{background:#57068C;color:#fff;border:0;border-radius:10px;width:38px;height:38px;flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .send:hover{background:#330662}.send:disabled{opacity:.5;cursor:default}
   .hint{text-align:center;color:#9A9A9A;font-size:11px;margin-top:8px}
-  .spin{display:inline-block;width:13px;height:13px;border:2px solid #C9C2FF;border-top-color:#3B29FF;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
+  .spin{display:inline-block;width:13px;height:13px;border:2px solid #C9C2FF;border-top-color:#57068C;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
   @keyframes sp{to{transform:rotate(360deg)}}
   /* source checkboxes */
   .srcbar{position:relative;align-self:flex-end;padding:10px 20px 0}
   .srctoggle{background:#fff;border:1px solid #DFDFDF;border-radius:20px;padding:5px 13px;font-size:12px;color:#241B6B;cursor:pointer}
-  .srctoggle:hover{border-color:#3B29FF}
+  .srctoggle:hover{border-color:#57068C}
   .srcpanel{position:absolute;right:20px;top:40px;z-index:40;width:322px;background:#fff;border:1px solid #E2E2E2;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.12);padding:14px}
   .srchead{font-size:12px;font-weight:700;color:#101010;margin-bottom:11px}
   .srchead span{font-weight:500;color:#8A8A8A}
   .srclist{display:flex;flex-direction:column;gap:11px}
   .srcrow{display:flex;gap:9px;align-items:flex-start;cursor:pointer}
-  .srcrow input{margin-top:2px;width:15px;height:15px;accent-color:#3B29FF;flex-shrink:0}
+  .srcrow input{margin-top:2px;width:15px;height:15px;accent-color:#57068C;flex-shrink:0}
   .srcrow .l{font-size:13px;font-weight:600;color:#1B1B1B;display:block}
   .srcrow .d{font-size:11.5px;color:#7A7A7A;margin-top:1px;display:block}
   .srcrow.locked{opacity:.6;cursor:default}
@@ -170,9 +170,9 @@
       {% if institution and institution.logo_url %}
       <img class="brandlogo" src="{{ institution.logo_url }}" alt="{{ institution.name or student.school or 'School' }}" />
       {% else %}
-      <svg width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M8 10v12a12 12 0 0 0 24 0V10" stroke="#3B29FF" stroke-width="5" stroke-linecap="round"/><circle cx="20" cy="14" r="4" fill="#3B29FF"/></svg>
+      <svg width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M8 10v12a12 12 0 0 0 24 0V10" stroke="#57068C" stroke-width="5" stroke-linecap="round"/><circle cx="20" cy="14" r="4" fill="#57068C"/></svg>
       {% endif %}
-      <span class="wm"><span class="name">Apostles</span><span class="sub">{{ student.school or 'Student Accelerator' }}</span></span>
+      <span class="wm"><span class="name">Accelerator</span><span class="sub">{{ student.school or 'NYU Students' }}</span></span>
     </a>
     <nav class="links">
       <a href="/dashboard">Dashboard</a>

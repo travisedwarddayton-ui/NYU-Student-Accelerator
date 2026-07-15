@@ -50,8 +50,8 @@ async def notify_login(student_email: str, domain: str, *, via: str = "portal") 
     """Background task on every successful login. Never raises."""
     try:
         when = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-        subject = f"Apostles login: {student_email}"
-        body = (f"Student login on Apostles\n\n"
+        subject = f"Accelerator login: {student_email}"
+        body = (f"Student login on Accelerator\n\n"
                 f"  who:    {student_email}\n"
                 f"  campus: {domain}\n"
                 f"  via:    {via}\n"

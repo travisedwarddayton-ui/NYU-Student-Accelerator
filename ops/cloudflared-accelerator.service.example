@@ -1,9 +1,9 @@
-# Public demo tunnel: apostles.realtimedata.ai → localhost web port.
-# Install as /etc/systemd/system/cloudflared-apostles.service with the real
+# Public demo tunnel: accelerator.realtimedata.ai → localhost web port.
+# Install as /etc/systemd/system/cloudflared-accelerator.service with the real
 # tunnel token substituted (Cloudflare Zero Trust → Networks → Tunnels).
 # The token is a SECRET — never commit the installed unit.
 [Unit]
-Description=Cloudflare named tunnel for apostles.realtimedata.ai
+Description=Cloudflare named tunnel for accelerator.realtimedata.ai
 After=network-online.target
 Wants=network-online.target
 

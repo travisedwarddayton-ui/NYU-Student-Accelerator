@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
-<title>{{ doc.name }} · Apostles</title>
+<title>{{ doc.name }} · Accelerator</title>
 {% include "_theme.html" %}
 <style>
   html,body{height:100%}
@@ -16,11 +16,11 @@
   .docbar .crumb{font-size:12px;color:#8A8A8A}
   .docbar .spacer{flex:1}
   .chip{font-size:11px;font-weight:600;letter-spacing:.3px;padding:3px 9px;border-radius:20px}
-  .chip.semantic{background:#EDEBFF;color:#3B29FF}
+  .chip.semantic{background:#EDEBFF;color:#57068C}
   .chip.lexical{background:#FEF3C7;color:#B45309}
   .chip.dim{background:#EEE;color:#8A8A8A}
   .docbar a.close{color:#5B5B5B;font-size:12.5px;border:1px solid #DFDFDF;padding:6px 11px;border-radius:6px}
-  .docbar a.close:hover{border-color:#3B29FF;color:#3B29FF}
+  .docbar a.close:hover{border-color:#57068C;color:#57068C}
   .docbar a.close.dl{display:inline-flex;align-items:center;gap:6px;font-weight:600}
   /* split */
   .split{flex:1;display:flex;min-height:0}
@@ -31,7 +31,7 @@
   .gutter{flex:0 0 6px;align-self:stretch;cursor:col-resize;background:#DFDFDF;position:relative;transition:background .12s;touch-action:none}
   .gutter::before{content:"";position:absolute;inset:0 -5px;z-index:2}
   .gutter::after{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:2px;height:26px;border-radius:2px;background:#fff;opacity:.7}
-  .gutter:hover,.gutter.active{background:#3B29FF}
+  .gutter:hover,.gutter.active{background:#57068C}
   body.resizing{cursor:col-resize}
   body.resizing,.split.resizing *{user-select:none}
   .split.resizing .docwrap{pointer-events:none}
@@ -41,7 +41,7 @@
   .msg{max-width:92%}
   .msg .who{font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:#9A9A9A;font-weight:600;margin-bottom:4px}
   .msg.user{align-self:flex-end;text-align:right}
-  .msg.user .bubble{background:#3B29FF;color:#fff;border-radius:13px 13px 4px 13px;padding:9px 13px;display:inline-block;text-align:left}
+  .msg.user .bubble{background:#57068C;color:#fff;border-radius:13px 13px 4px 13px;padding:9px 13px;display:inline-block;text-align:left}
   .msg.bot .bubble{background:#F6F5FF;border:1px solid #E6E3FF;border-radius:13px 13px 13px 4px;padding:11px 14px;line-height:1.5}
   .msg.bot .bubble p{margin:0 0 8px}.msg.bot .bubble p:last-child{margin:0}
   .empty-hint{color:#8A8A8A;padding:18px 2px;line-height:1.6}
@@ -53,9 +53,9 @@
     transition:border-color .12s,background .12s;touch-action:manipulation;-webkit-tap-highlight-color:rgba(59,41,255,.12)}
   /* hover-capable pointers only — on touch, iOS spends the first tap applying :hover,
      forcing a second tap to actually click. Gate it so a tap goes straight to click. */
-  @media(hover:hover){ .insight:hover{border-color:#3B29FF;background:#EFEDFF} }
-  .insight:active{border-color:#3B29FF;background:#EFEDFF}
-  .insight .ic{color:#3B29FF;flex:0 0 auto;font-size:12px;margin-top:1px}
+  @media(hover:hover){ .insight:hover{border-color:#57068C;background:#EFEDFF} }
+  .insight:active{border-color:#57068C;background:#EFEDFF}
+  .insight .ic{color:#57068C;flex:0 0 auto;font-size:12px;margin-top:1px}
   .insight .tx{flex:1;font-weight:600}
   .insights.loading-ins .ih .dot{margin-left:2px}
   /* follow-up points living inside the conversation thread (msgs supplies the side padding) */
@@ -65,24 +65,24 @@
   .cdia{margin-top:11px}
   .cdia .cdia-head{font-size:11.5px;color:#8A8A8A;padding:3px 0}
   .cdia details{border:1px solid #E6E3FF;border-radius:9px;background:#FBFAFF;overflow:hidden}
-  .cdia summary{cursor:pointer;list-style:none;padding:8px 12px;font-size:12px;font-weight:700;color:#3B29FF}
+  .cdia summary{cursor:pointer;list-style:none;padding:8px 12px;font-size:12px;font-weight:700;color:#57068C}
   .cdia summary::-webkit-details-marker{display:none}
   .cdia summary:hover{background:#F3F1FF}
   .cdia .cdia-body{padding:8px 12px 12px;text-align:center;background:#fff;border-top:1px solid #EDEBFF}
   .cdia .cdia-body img{max-width:100%;height:auto;border-radius:6px}
-  .cdia .cdia-open{display:inline-block;margin-top:7px;font-size:11px;font-weight:600;color:#3B29FF}
+  .cdia .cdia-open{display:inline-block;margin-top:7px;font-size:11px;font-weight:600;color:#57068C}
   .cdia .cdia-body img{cursor:zoom-in}
   .cdia summary .cdia-fs{float:right;font-weight:600;color:#6D5BE0}
-  .cdia summary .cdia-fs:hover{color:#3B29FF}
+  .cdia summary .cdia-fs:hover{color:#57068C}
   .cdia-openbtn{display:flex;align-items:center;justify-content:space-between;width:100%;background:#FBFAFF;
     border:1px solid #E6E3FF;border-radius:9px;padding:11px 13px;font:inherit;font-size:13px;font-weight:700;
-    color:#3B29FF;cursor:pointer}
+    color:#57068C;cursor:pointer}
   .cdia-openbtn:hover{background:#F3F1FF}
   /* always-open inline diagram (no click needed to see it) */
   .cdia .cdia-cap{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;font-size:12px;
-    font-weight:700;color:#3B29FF;background:#FBFAFF;border:1px solid #E6E3FF;border-bottom:none;border-radius:9px 9px 0 0}
+    font-weight:700;color:#57068C;background:#FBFAFF;border:1px solid #E6E3FF;border-bottom:none;border-radius:9px 9px 0 0}
   .cdia .cdia-cap .cdia-fs{border:none;background:none;font:inherit;font-size:11px;font-weight:600;color:#6D5BE0;cursor:pointer;padding:0}
-  .cdia .cdia-cap .cdia-fs:hover{color:#3B29FF}
+  .cdia .cdia-cap .cdia-fs:hover{color:#57068C}
   .cdia .cdia-body{border:1px solid #E6E3FF;border-radius:0 0 9px 9px}
   /* mobile serves a portrait (tall/narrow) variant that fits the screen width fully */
   @media(max-width:820px){ .cdia .cdia-body img{max-width:100%;height:auto} }
@@ -104,13 +104,13 @@
   }
   /* composer */
   .deeprow{flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:9px 16px 0;cursor:pointer;color:#8A8A8A;font-size:12px;background:#fff}
-  .deeprow input{accent-color:#3B29FF;cursor:pointer}
+  .deeprow input{accent-color:#57068C;cursor:pointer}
   .deeprow em{font-style:normal;color:#9A9A9A}
   .composer{flex:0 0 auto;border-top:1px solid #EDEDED;padding:12px 14px;display:flex;gap:9px;background:#fff}
   .composer textarea{flex:1;resize:none;border:1px solid #DFDFDF;border-radius:8px;padding:10px 12px;font-family:inherit;font-size:13.5px;color:#1B1B1B;background:#fff;max-height:120px;line-height:1.45}
-  .composer textarea:focus{outline:none;border-color:#3B29FF}
-  .send{background:#3B29FF;color:#fff;border:none;border-radius:8px;padding:0 18px;font-weight:600;cursor:pointer;font-size:13px}
-  .send:hover{background:#2A1BD6}.send:disabled{opacity:.5;cursor:default}
+  .composer textarea:focus{outline:none;border-color:#57068C}
+  .send{background:#57068C;color:#fff;border:none;border-radius:8px;padding:0 18px;font-weight:600;cursor:pointer;font-size:13px}
+  .send:hover{background:#330662}.send:disabled{opacity:.5;cursor:default}
   /* doc */
   .docwrap{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
   .docwrap iframe{width:100%;height:100%;border:none;background:#fff}
@@ -119,10 +119,10 @@
   .pdfmodebar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:#fff;border-bottom:1px solid #E2E2E2}
   .pdfmodebar .seg{display:flex;background:#EFEFEF;border-radius:8px;padding:2px}
   .pdfmodebar .seg button{border:none;background:none;padding:6px 16px;border-radius:6px;font-size:12.5px;font-weight:600;color:#5B5B5B;cursor:pointer;font-family:inherit}
-  .pdfmodebar .seg button.on{background:#fff;color:#3B29FF;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+  .pdfmodebar .seg button.on{background:#fff;color:#57068C;box-shadow:0 1px 2px rgba(0,0,0,.12)}
   .pdfmodebar .fs{display:flex;gap:6px}
   .pdfmodebar .fs button{border:1px solid #DFDFDF;background:#fff;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:700;color:#5B5B5B;cursor:pointer;font-family:inherit}
-  .pdfmodebar .fs button:active{border-color:#3B29FF;color:#3B29FF}
+  .pdfmodebar .fs button:active{border-color:#57068C;color:#57068C}
   .pdfhold{flex:1;min-height:0;position:relative}
   .pdfhold iframe{width:100%;height:100%;border:none;background:#EDEDED}
   .docsheet{max-width:800px;margin:0 auto;background:#fff;border:1px solid #DFDFDF;border-radius:8px;
@@ -134,8 +134,8 @@
   .docsheet p{margin:0 0 .85em}
   .docsheet ul,.docsheet ol{margin:0 0 .9em 1.5em}.docsheet li{margin:.22em 0}
   .docsheet strong,.docsheet b{font-weight:700}.docsheet em,.docsheet i{font-style:italic}
-  .docsheet a{color:#3B29FF;text-decoration:underline}
-  .docsheet blockquote{margin:.9em 0;padding:.2em 0 .2em 16px;border-left:3px solid #3B29FF;color:#555}
+  .docsheet a{color:#57068C;text-decoration:underline}
+  .docsheet blockquote{margin:.9em 0;padding:.2em 0 .2em 16px;border-left:3px solid #57068C;color:#555}
   .docsheet img{max-width:100%;height:auto;border-radius:6px;margin:.7em 0}
   .docsheet hr{border:none;border-top:1px solid #E2E2E2;margin:1.6em 0}
   /* footnotes lifted out of the body flow by the reader's PDF extraction */
@@ -149,17 +149,17 @@
   .docsheet p.plain{white-space:pre-wrap}
   /* bilingual reader: floating toggle + interleaved English under each original block */
   .tr-chip{position:absolute;top:10px;right:16px;z-index:5;display:inline-flex;align-items:center;gap:7px;
-    border:1px solid #E6E3FF;background:#F6F5FF;color:#3B29FF;border-radius:999px;padding:6px 14px;
+    border:1px solid #E6E3FF;background:#F6F5FF;color:#57068C;border-radius:999px;padding:6px 14px;
     font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-  .tr-chip.on{background:#3B29FF;color:#fff;border-color:#3B29FF}
+  .tr-chip.on{background:#57068C;color:#fff;border-color:#57068C}
   .docsheet .xen{display:none}
-  .docsheet.bilingual .xen{display:block;margin:0 0 .3em;padding:8px 12px;border-left:3px solid #3B29FF;
+  .docsheet.bilingual .xen{display:block;margin:0 0 .3em;padding:8px 12px;border-left:3px solid #57068C;
     background:#F6F5FF;border-radius:0 8px 8px 0;font-family:system-ui,-apple-system,sans-serif;
     font-size:.92em;line-height:1.6;color:#3A3A3A}
   .docsheet.plain pre{font-family:Georgia,serif;font-size:15.5px;line-height:1.72;color:#222;background:none;border:none;padding:0}
   .loading{color:#9A9A9A;font-size:12px;padding:24px 34px}
   .wait{color:#8A8A8A;font-size:13px}.wait em{font-style:normal}
-  .dot{display:inline-block;animation:blink 1.2s infinite;color:#3B29FF}
+  .dot{display:inline-block;animation:blink 1.2s infinite;color:#57068C}
   .dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
   @keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:1}}
   /* selection → right-click action menu */
@@ -169,8 +169,8 @@
   .selmenu[hidden]{display:none}   /* beat the .selmenu display:flex so hidden truly hides */
   .selmenu button{display:flex;align-items:center;gap:10px;background:none;border:none;font-family:inherit;
     font-size:13px;color:#1B1B1B;text-align:left;padding:8px 11px;border-radius:7px;cursor:pointer;white-space:nowrap}
-  .selmenu button:hover{background:#F4F3FF;color:#3B29FF}
-  .selmenu .mi{width:16px;text-align:center;color:#3B29FF;font-size:13px;flex:0 0 auto}
+  .selmenu button:hover{background:#F4F3FF;color:#57068C}
+  .selmenu .mi{width:16px;text-align:center;color:#57068C;font-size:13px;flex:0 0 auto}
   .selmenu .sep{height:1px;background:#EEE;margin:4px 6px}
   .selmenu .cap{font-size:10px;letter-spacing:.5px;text-transform:uppercase;color:#9A9A9A;padding:4px 11px 2px}
   /* rich, colour-coded answer formatting (renders the LLM's markdown) */
@@ -182,11 +182,11 @@
   .msg.bot .bubble .pt.card{margin:7px 0}
   .msg.bot .bubble li.pt .num{display:inline-flex;min-width:18px;height:18px;align-items:center;justify-content:center;
     font-size:11px;font-weight:800;border-radius:5px;margin-right:8px;color:#fff;vertical-align:1px}
-  .msg.bot .bubble strong{color:#3B29FF;font-weight:700}
+  .msg.bot .bubble strong{color:#57068C;font-weight:700}
   .msg.bot .bubble code{background:#EEEBFF;color:#4B3BD6;padding:1px 5px;border-radius:4px;font-size:.9em}
   .msg.bot .bubble em{font-style:italic}
   /* cycling point colours — each point gets its own accent */
-  .bubble .pt.c0{border-color:#3B29FF;background:#F3F1FF}.bubble .pt.c0 .num{background:#3B29FF}.bubble .pt.c0 strong{color:#3B29FF}
+  .bubble .pt.c0{border-color:#57068C;background:#F3F1FF}.bubble .pt.c0 .num{background:#57068C}.bubble .pt.c0 strong{color:#57068C}
   .bubble .pt.c1{border-color:#B8860B;background:#FBF7EA}.bubble .pt.c1 .num{background:#B8860B}.bubble .pt.c1 strong{color:#8A6400}
   .bubble .pt.c2{border-color:#0E8F6E;background:#EAFaF4}.bubble .pt.c2 .num{background:#0E8F6E}.bubble .pt.c2 strong{color:#0B7357}
   .bubble .pt.c3{border-color:#C2410C;background:#FDF0E8}.bubble .pt.c3 .num{background:#C2410C}.bubble .pt.c3 strong{color:#9A3208}
@@ -197,7 +197,7 @@
     padding:8px 16px 10px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
     background:#fff;border-radius:16px 16px 0 0}
   .drawer-handle .grip{width:38px;height:4px;border-radius:2px;background:#D5D2E8}
-  .drawer-handle .dh-row{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#3B29FF}
+  .drawer-handle .dh-row{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#57068C}
   .drawer-handle .chev{transition:transform .25s;color:#8A8A8A}
   .left.open .drawer-handle .chev{transform:rotate(180deg)}
   .drawer-backdrop{display:none;position:fixed;inset:0;z-index:39;background:rgba(16,16,16,.28);
@@ -238,9 +238,9 @@
       {% if institution and institution.logo_url %}
       <img class="brandlogo" src="{{ institution.logo_url }}" alt="{{ institution.name or 'School' }}" />
       {% else %}
-      <svg width="22" height="22" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M8 10v12a12 12 0 0 0 24 0V10" stroke="#3B29FF" stroke-width="5" stroke-linecap="round"/><circle cx="20" cy="14" r="4" fill="#3B29FF"/></svg>
+      <svg width="22" height="22" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M8 10v12a12 12 0 0 0 24 0V10" stroke="#57068C" stroke-width="5" stroke-linecap="round"/><circle cx="20" cy="14" r="4" fill="#57068C"/></svg>
       {% endif %}
-      <span class="nm">Apostles</span>
+      <span class="nm">Accelerator</span>
     </span>
     <span class="docname" id="docname">{{ doc.name }}</span>
     <span class="crumb">· {{ doc.crumb if doc.crumb is defined else (doc.course_code or doc.course_title or '') }}</span>
@@ -311,9 +311,9 @@
   .vbullets .vh{font-size:10px;letter-spacing:.9px;text-transform:uppercase;color:#9A9A9A;font-weight:700;margin:4px 4px 2px}
   .vpoint{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1px solid #E7E7E7;
           background:#FAFAFA;border-radius:10px;padding:9px 12px;cursor:pointer;font-family:inherit;font-size:13px;color:#333}
-  .vpoint .vt{flex:0 0 auto;font-variant-numeric:tabular-nums;font-weight:700;font-size:11.5px;color:#3B29FF;
+  .vpoint .vt{flex:0 0 auto;font-variant-numeric:tabular-nums;font-weight:700;font-size:11.5px;color:#57068C;
               background:#EFEDFF;border-radius:6px;padding:2px 7px;margin-top:1px}
-  .vpoint.on{border-color:#3B29FF;background:#F4F2FF;box-shadow:0 1px 4px rgba(59,41,255,.12)}
+  .vpoint.on{border-color:#57068C;background:#F4F2FF;box-shadow:0 1px 4px rgba(59,41,255,.12)}
   .vnote{margin:8px 16px;padding:10px 12px;border:1px dashed #D9D9D9;border-radius:10px;color:#777;font-size:12.5px}
   .vmap{flex:0 0 auto;padding:2px 12px 16px}
   .vmap .vh{font-size:10px;letter-spacing:.9px;text-transform:uppercase;color:#9A9A9A;font-weight:700;margin:4px 4px 6px}
@@ -735,7 +735,7 @@ async function ask(){
   const hist = convo.slice(-8);          // prior turns (before this question)
   convo.push({role:'user', content:q});
   addMsg('You','user').textContent=q;
-  const bot=addMsg('Apostles','bot');
+  const bot=addMsg('Accelerator','bot');
   bot.innerHTML='<span class="wait"><span class="dot">●</span><span class="dot">●</span><span class="dot">●</span> '+
     '<em>'+(deep?'deep search — loading the semantic model onto the GPU…':'searching this document…')+'</em></span>';
   const slow=setTimeout(()=>{const w=bot.querySelector('.wait em'); if(w) w.textContent=

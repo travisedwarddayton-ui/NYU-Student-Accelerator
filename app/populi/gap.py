@@ -1,10 +1,10 @@
-"""Apostles ⇄ Populi reconciliation — find and close the gap, per course.
+"""Accelerator ⇄ Populi reconciliation — find and close the gap, per course.
 
 The sync passes are MERGE-idempotent, so *running* them heals most drift; what
 was missing (Travis, 2026-07-11) is the ability to SEE the gap and to close
 the cheap parts without a full browser crawl:
 
-  course_gaps(email)   — graph-side audit, no crawling: what Apostles knows it
+  course_gaps(email)   — graph-side audit, no crawling: what Accelerator knows it
                          is missing for each course (unfetched links, pending
                          embeds, prose-less lessons, unclassified/unmapped
                          assignments, never-crawled courses, staleness).
@@ -56,7 +56,7 @@ def _hours_since(iso: str | None) -> float | None:
 
 
 def course_gaps(email: str) -> list[dict]:
-    """Per-course gap report between what Apostles stores and what it knows
+    """Per-course gap report between what Accelerator stores and what it knows
     it should have. Pure graph reads — cheap enough for every page load."""
     graph = get_student_graph(email)
     out = []

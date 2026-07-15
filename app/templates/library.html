@@ -4,13 +4,13 @@
 <script src="/static/dark.js" defer></script>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Library · Apostles</title>
+<title>Library · Accelerator</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{background:#EDEDED}
   body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#1B1B1B;font-size:14px;line-height:1.4;-webkit-font-smoothing:antialiased}
-  a{color:#3B29FF;text-decoration:none}
-  a:hover{color:#2A1BD6}
+  a{color:#57068C;text-decoration:none}
+  a:hover{color:#330662}
   .app{min-height:100vh;background:#EDEDED;display:flex;flex-direction:column}
   header.nav{background:#fff;border-bottom:1px solid #E2E2E2;display:flex;align-items:center;gap:36px;padding:0 28px;height:64px;position:sticky;top:0;z-index:50}
   .brand{display:flex;align-items:center;gap:10px}
@@ -20,15 +20,15 @@
   .brand .sub{font-size:10px;font-weight:600;color:#5B5B5B;margin-top:3px}
   nav.links{display:flex;align-items:center;gap:28px;font-size:15px}
   nav.links a{color:#1B1B1B;font-weight:500;display:inline-flex;align-items:center;gap:5px}
-  nav.links a.active{color:#3B29FF;font-weight:600}
-  nav.links a:hover{color:#3B29FF}
+  nav.links a.active{color:#57068C;font-weight:600}
+  nav.links a:hover{color:#57068C}
   .signout{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:500;color:#5B5B5B;white-space:nowrap;margin-left:auto}
   .signout:hover{color:#C0392B}
   .page{padding:30px 28px 70px;max-width:1120px;margin:0 auto;width:100%}
   .page-head{margin:0 0 6px}
   .page-head h1{font-size:26px;font-weight:700;letter-spacing:.2px}
   .page-head p{color:#5B5B5B;font-size:14px;margin-top:6px;max-width:640px}
-  .stat{font-size:12.5px;font-weight:700;letter-spacing:.6px;color:#3B29FF;text-transform:uppercase;margin-top:14px}
+  .stat{font-size:12.5px;font-weight:700;letter-spacing:.6px;color:#57068C;text-transform:uppercase;margin-top:14px}
   .trad{margin-top:34px}
   .trad-head{display:flex;align-items:baseline;gap:12px;border-bottom:2px solid #DDD;padding-bottom:8px;margin-bottom:18px}
   .trad-head h2{font-size:15px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:#101010}
@@ -39,7 +39,7 @@
   .works{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:12px;margin-top:11px}
   .shelfnav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px;position:sticky;top:0;z-index:5;
     background:rgba(250,250,252,.95);backdrop-filter:blur(6px);padding:10px 0}
-  .shelfnav a{font-size:12px;font-weight:700;color:#3B29FF;border:1px solid #DFDBFF;border-radius:20px;
+  .shelfnav a{font-size:12px;font-weight:700;color:#57068C;border:1px solid #DFDBFF;border-radius:20px;
     padding:6px 13px;text-decoration:none;background:#fff;white-space:nowrap}
   .shelfnav a span{color:#9A94D9;font-weight:600;margin-left:4px}
   .shelfnav a:hover{background:#F4F2FF}
@@ -47,15 +47,15 @@
   .ctxtag{font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#8A5A06;
     background:#FBEBC2;border-radius:10px;padding:3px 9px}
   .shelfnote{font-size:12.5px;color:#8A8A8A;margin:4px 0 6px}
-  .subtrad{font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#3B29FF;
+  .subtrad{font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#57068C;
     margin:16px 0 2px;padding-top:10px;border-top:1px dashed #E6E3FF}
   .work{background:#fff;border:1px solid #E0E0E0;border-radius:8px;padding:15px 16px;display:flex;flex-direction:column;gap:9px;transition:border-color .12s,box-shadow .12s}
-  .work:hover{border-color:#3B29FF;box-shadow:0 3px 14px rgba(59,41,255,.08)}
+  .work:hover{border-color:#57068C;box-shadow:0 3px 14px rgba(59,41,255,.08)}
   .work .t{font-size:14.5px;font-weight:650;color:#1B1B1B;line-height:1.3}
   .work .meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:#8A8A8A}
-  .chip{background:#F1F0FF;color:#3B29FF;border-radius:20px;padding:2px 9px;font-weight:650;letter-spacing:.2px}
+  .chip{background:#F1F0FF;color:#57068C;border-radius:20px;padding:2px 9px;font-weight:650;letter-spacing:.2px}
   .chip.lang{background:#FFF4E6;color:#B26A00}
-  .read{margin-top:2px;font-size:12.5px;font-weight:700;color:#3B29FF;display:inline-flex;align-items:center;gap:5px}
+  .read{margin-top:2px;font-size:12.5px;font-weight:700;color:#57068C;display:inline-flex;align-items:center;gap:5px}
   .empty{background:#fff;border:1px dashed #CFCFCF;border-radius:10px;padding:40px 26px;text-align:center;color:#7A7A7A;margin-top:26px}
   .empty b{color:#1B1B1B}
   .skel{color:#9A9A9A;margin-top:30px;font-size:14px}
@@ -68,9 +68,9 @@
       {% if institution and institution.logo_url %}
       <img class="brandlogo" src="{{ institution.logo_url }}" alt="{{ institution.name or student.school or 'School' }}" />
       {% else %}
-      <svg width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M8 10v12a12 12 0 0 0 24 0V10" stroke="#3B29FF" stroke-width="5" stroke-linecap="round"/><circle cx="20" cy="14" r="4" fill="#3B29FF"/></svg>
+      <svg width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M8 10v12a12 12 0 0 0 24 0V10" stroke="#57068C" stroke-width="5" stroke-linecap="round"/><circle cx="20" cy="14" r="4" fill="#57068C"/></svg>
       {% endif %}
-      <span class="wm"><span class="name">Apostles</span><span class="sub">{{ student.school or 'Student Accelerator' }}</span></span>
+      <span class="wm"><span class="name">Accelerator</span><span class="sub">{{ student.school or 'NYU Students' }}</span></span>
     </a>
     <nav class="links">
       <a href="/dashboard">Dashboard</a>

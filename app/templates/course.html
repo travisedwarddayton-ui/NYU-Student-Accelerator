@@ -4,12 +4,12 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#FFFFFF" />
-<title>{{ course.title or course.code or 'Course' }} — Apostles</title>
+<title>{{ course.title or course.code or 'Course' }} — Accelerator</title>
 {% include "_theme.html" %}
 <style>
   .page{padding:22px 28px 60px;max-width:1040px;margin:0 auto;width:100%}
   .crumb{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#5B5B5B;margin-bottom:18px}
-  .crumb a{color:#3B29FF}.crumb .sep{color:#C7C7C7}
+  .crumb a{color:#57068C}.crumb .sep{color:#C7C7C7}
   .crumb strong{color:#1B1B1B;font-weight:600}
   /* hero */
   .hero{display:flex;gap:22px;background:#fff;border:1px solid #DFDFDF;border-radius:8px;overflow:hidden;margin-bottom:22px}
@@ -18,12 +18,12 @@
   .hero-art.fallback{display:flex;align-items:center;justify-content:center}
   .hero-art.fallback .mono{font-family:Georgia,serif;font-weight:700;color:#fff;font-size:30px;letter-spacing:1px;text-shadow:0 2px 10px rgba(0,0,0,.35)}
   .hero-body{flex:1;padding:24px 26px 22px;display:flex;flex-direction:column;justify-content:center}
-  .eyebrow{font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#3B29FF;margin-bottom:9px}
+  .eyebrow{font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#57068C;margin-bottom:9px}
   .hero-title{font-size:26px;font-weight:700;line-height:1.2;color:#101010}
   .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
   .pill{font-size:12px;font-weight:500;padding:5px 12px;border-radius:20px;border:1px solid #DFDFDF;color:#5B5B5B;display:inline-flex;align-items:center;gap:6px}
-  .pill.status{background:#EDEBFF;border-color:#EDEBFF;color:#3B29FF;font-weight:600}
-  .pill.prog{background:#3B29FF;border-color:#3B29FF;color:#fff;font-weight:600}
+  .pill.status{background:#EDEBFF;border-color:#EDEBFF;color:#57068C;font-weight:600}
+  .pill.prog{background:#57068C;border-color:#57068C;color:#fff;font-weight:600}
   /* materials card */
   .mcard{background:#fff;border:1px solid #DFDFDF;border-radius:8px;overflow:hidden}
   .mcard+.mcard{margin-top:22px}  /* same rhythm as hero→first card */
@@ -37,27 +37,27 @@
   .week summary{display:flex;align-items:center;gap:12px;padding:13px 20px;cursor:pointer;list-style:none}
   .week summary::-webkit-details-marker{display:none}
   .week summary:hover{background:#FAFAFF}
-  .wk-num{flex:0 0 auto;width:26px;height:26px;border-radius:8px;background:#EDEBFF;color:#3B29FF;font-weight:700;font-size:12.5px;display:grid;place-items:center}
+  .wk-num{flex:0 0 auto;width:26px;height:26px;border-radius:8px;background:#EDEBFF;color:#57068C;font-weight:700;font-size:12.5px;display:grid;place-items:center}
   .wk-title{flex:1;font-weight:600;font-size:14.5px;color:#1B1B1B}
   .wk-meta{font-size:11.5px;color:#9A9A9A}
   .wk-summary{margin:2px 20px 10px 58px;padding:12px 14px;background:#F6F5FF;border:1px solid #E6E3FF;border-radius:10px}
-  .wk-h{font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#3B29FF;margin-bottom:5px}
+  .wk-h{font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#57068C;margin-bottom:5px}
   .wk-prose{font-size:13px;line-height:1.65;color:#3A3A3A;white-space:pre-line;max-height:150px;overflow:hidden;position:relative}
   .wk-summary.open .wk-prose{max-height:none}
   .wk-summary:not(.open) .wk-prose::after{content:"";position:absolute;bottom:0;left:0;right:0;height:34px;background:linear-gradient(transparent,#F6F5FF)}
-  .wk-summary::after{content:"read more";display:inline-block;margin-top:6px;font-size:11px;font-weight:700;color:#3B29FF;cursor:pointer}
+  .wk-summary::after{content:"read more";display:inline-block;margin-top:6px;font-size:11px;font-weight:700;color:#57068C;cursor:pointer}
   .wk-summary.open::after{content:"show less"}
   .wkrow{display:flex;align-items:center;gap:12px;padding:13px 20px;text-decoration:none}
   .wkrow:hover{background:#FAFAFF}
   .wk-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
   .wk-peek{font-size:11.5px;color:#9A9A9A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:520px}
-  .wk-go{font-size:11px;font-weight:700;letter-spacing:.5px;color:#3B29FF;white-space:nowrap}
+  .wk-go{font-size:11px;font-weight:700;letter-spacing:.5px;color:#57068C;white-space:nowrap}
   .file.slim{padding:9px 20px 9px 58px}
   .file-ic.link{background:#E7F5EE;color:#1A9E5C}
   .file{display:flex;align-items:center;gap:14px;padding:13px 20px;border-bottom:1px solid #F0F0F0;transition:background 140ms}
   .file:last-of-type{border-bottom:none}
   .file:hover{background:#F6F5FF}
-  .file-ic{width:38px;height:38px;border-radius:9px;background:#EDEBFF;color:#3B29FF;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .file-ic{width:38px;height:38px;border-radius:9px;background:#EDEBFF;color:#57068C;display:flex;align-items:center;justify-content:center;flex-shrink:0}
   .file-ic.pdf{background:#FDE8E8;color:#D33A3A}
   .file-ic.asg{background:#E7F7EE;color:#1A9E5C}
   .file-open.write{color:#1A9E5C}
@@ -65,7 +65,7 @@
   .file-main{flex:1;min-width:0}
   .file-name{font-size:13.5px;font-weight:600;color:#1B1B1B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .file-meta{font-size:11.5px;color:#8A8A8A;margin-top:3px;display:flex;gap:9px;flex-wrap:wrap}
-  .file-open{font-size:11.5px;font-weight:700;letter-spacing:.5px;color:#3B29FF;flex-shrink:0}
+  .file-open{font-size:11.5px;font-weight:700;letter-spacing:.5px;color:#57068C;flex-shrink:0}
   .empty{padding:34px 20px;text-align:center;color:#8A8A8A;font-size:13px;line-height:1.8}
   .empty svg{width:26px;height:26px;stroke:#CFCFCF;fill:none;stroke-width:1.6;margin:0 auto 10px;display:block}
   @media(max-width:720px){
@@ -88,7 +88,7 @@
     <section class="hero">
       <div class="hero-art" id="hero-art">
         <img src="/api/populi/course/{{ offering_id }}/image" alt="{{ course.title }}"
-             onerror="var p=this.parentElement;p.classList.add('fallback');p.style.background='linear-gradient(135deg,#1E1B4B,#3B29FF)';var s=document.createElement('span');s.className='mono';s.textContent=p.dataset.mono||'';this.replaceWith(s);"
+             onerror="var p=this.parentElement;p.classList.add('fallback');p.style.background='linear-gradient(135deg,#1E1B4B,#57068C)';var s=document.createElement('span');s.className='mono';s.textContent=p.dataset.mono||'';this.replaceWith(s);"
              data-noop="" />
       </div>
       <div class="hero-body">
@@ -106,7 +106,7 @@
     <section class="mcard" id="weeks-card">
       <div class="mhead">
         <div class="mtitle">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3B29FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#57068C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
           {{ group_label or 'Course outline' }} {% if lessons %}<span class="n">· {{ lessons|length }}</span>{% endif %}
         </div>
         <button class="btn btn-primary" id="sync-materials" type="button">

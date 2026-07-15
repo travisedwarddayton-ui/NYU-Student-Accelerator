@@ -112,7 +112,7 @@ services:
     restart: unless-stopped
   openclaw:
     image: openclaw:local
-    container_name: pac-openclaw
+    container_name: nyu-openclaw
     user: node
     working_dir: /app
     entrypoint:
@@ -149,7 +149,7 @@ services:
     restart: unless-stopped
   chromium:
     image: chromedp/headless-shell:latest
-    container_name: pac-chromium
+    container_name: nyu-chromium
     command:
     - --no-sandbox
     - --disable-gpu

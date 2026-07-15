@@ -120,7 +120,7 @@ async def _run_full_sync(email: str) -> None:
             logger.exception("[sync/_run_full_sync] populi ingest failed")
         # Reconcile: close browserless gaps (failed link fetches, missing
         # classification/maps) and record what remains, so every login ends
-        # with a known Apostles ⇄ Populi delta.
+        # with a known Accelerator ⇄ Populi delta.
         try:
             from app.populi.gap import course_gaps, heal_gaps
             from app.populi.taxonomy import stamp_coverage
@@ -254,7 +254,7 @@ async def populi_course_files(offering_id: str, request: Request):
 
 @router.get("/populi/gaps")
 async def populi_gaps(request: Request):
-    """Apostles ⇄ Populi reconciliation report, per course (graph-side audit)."""
+    """Accelerator ⇄ Populi reconciliation report, per course (graph-side audit)."""
     email = _student_email(request)
     from app.populi.gap import course_gaps
     gaps = course_gaps(email)

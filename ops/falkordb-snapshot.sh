@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# falkordb-snapshot — guarded BGSAVE of apostles-falkordb-1 + rotated backup.
+# falkordb-snapshot — guarded BGSAVE of nyu-student-accelerator-falkordb-1 + rotated backup.
 #
 # Auto-BGSAVE is disabled in docker-compose.override.yml because the fork's
 # copy-on-write spike on a ~27 GB dataset OOMed the box mid-day (2026-07-12).
@@ -7,8 +7,8 @@
 # refuses to fork unless there is real memory headroom.
 set -euo pipefail
 
-CONTAINER=apostles-falkordb-1
-VOLUME_DUMP=/var/lib/docker/volumes/apostles_falkordb-data/_data/dump.rdb
+CONTAINER=nyu-student-accelerator-falkordb-1
+VOLUME_DUMP=/var/lib/docker/volumes/nyu-student-accelerator_falkordb-data/_data/dump.rdb
 BACKUP_DIR=/mnt/projects/backups/falkordb
 KEEP=5
 MIN_AVAIL_KB=$((15 * 1024 * 1024))   # 15 GiB headroom required to fork

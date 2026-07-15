@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# apostles-embed-window — nightly batch: swap the 4090 to the embedder, drain
+# accelerator-embed-window — nightly batch: swap the 4090 to the embedder, drain
 # every student's pending embeds + retry transcript-less videos, swap back.
 #
 # Interactive coach traffic owns the GPU all day (chat model resident); embeds
@@ -10,7 +10,7 @@
 set -uo pipefail
 
 SWAP=http://localhost:8098
-WEB=apostles-web-1
+WEB=nyu-student-accelerator-web-1
 
 fail() { echo "ABORT: $*"; exit 1; }
 

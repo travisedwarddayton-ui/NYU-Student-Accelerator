@@ -17,7 +17,7 @@
   .learn-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;
     background:none;border:none;text-align:left;font:inherit;font-size:13.5px;color:#1B1B1B;
     padding:8px 11px;border-radius:7px;cursor:pointer}
-  .learn-item:hover,.learn-item.on{background:#F3F1FF;color:#3B29FF}
+  .learn-item:hover,.learn-item.on{background:#F3F1FF;color:#57068C}
   .learn-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .learn-meta{font-size:11px;color:#9A9A9A;flex-shrink:0}
   .learn-item:hover .learn-meta,.learn-item.on .learn-meta{color:#7A73C8}

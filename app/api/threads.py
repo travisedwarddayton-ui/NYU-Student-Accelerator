@@ -322,8 +322,8 @@ async def list_threads(request: Request):
     homework = [{
         "id": "homework",
         "name": "homework",
-        "sub": (f"{assignment_total} assignment{'s' if assignment_total != 1 else ''} · write with apostles"
-                if assignment_total else "write a document with apostles"),
+        "sub": (f"{assignment_total} assignment{'s' if assignment_total != 1 else ''} · write with accelerator"
+                if assignment_total else "write a document with accelerator"),
         "icon": "✑",
     }]
 

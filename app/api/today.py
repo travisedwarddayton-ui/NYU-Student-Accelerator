@@ -445,7 +445,7 @@ async def chat_today(body: TodayChatRequest, request: Request):
 
     system = (
         "/no_think\n"
-        "You are Apostles, a study assistant that reads across ALL of the "
+        "You are Accelerator, a study assistant that reads across ALL of the "
         "student's enrolled courses. The context below may include "
         "reading/lecture passages, professor announcements, graded "
         "items, and upcoming assignments — use ALL of them. Cite "

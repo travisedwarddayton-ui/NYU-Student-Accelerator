@@ -1,9 +1,15 @@
-# Apostles — AI Student Platform for Christian Higher Education
+# NYU Student Accelerator — AI Student Platform for NYU Students
 
-Formerly "Dio" (repo history: pac-student-platform). The assistant persona is **Barnabas**.
-Redesign spec: `docs/APOSTLES_REDESIGN.md`. Deep architecture: `docs/ARCHITECTURE.md`
+Independent fork of the Apostles codebase (repo history: pac-student-platform → Apostles),
+rebranded for NYU students. The user-facing brand is **NYU Student Accelerator** ("Accelerator"
+in chrome and assistant persona); NYU-violet palette per NYU's official brand guidelines.
+This repo must NEVER be deployed over, or share state with, the Apostles installation.
+Redesign spec: `docs/APOSTLES_REDESIGN.md` (historical). Deep architecture: `docs/ARCHITECTURE.md`
 (note: ARCHITECTURE.md predates the FalkorDB/Voyage migration — where it disagrees with
 code, code wins).
+
+Faith/formation features from the parent codebase remain in the code but are OFF-BRAND here;
+the persona sections below are inherited documentation of that machinery.
 
 ## Core Principle: Agentic, Not Rules-Based
 

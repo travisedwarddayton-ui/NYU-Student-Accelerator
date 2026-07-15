@@ -1,15 +1,15 @@
 <script src="/static/dark.js" defer></script>
 <style>
-  /* ══ Apostles indigo design system (shared across all pages) ══ */
+  /* ══ NYU Student Accelerator violet design system — NYU Violet #57068C / Deep Violet #330662 (official NYU palette) ══ */
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{background:#EDEDED}
   body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#1B1B1B;font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
-  a{color:#3B29FF;text-decoration:none}a:hover{color:#2A1BD6}
+  a{color:#57068C;text-decoration:none}a:hover{color:#330662}
   .ap-shell{min-height:100vh;display:flex;flex-direction:column;background:#EDEDED}
   /* top nav */
   header.nav{background:#fff;border-bottom:1px solid #E2E2E2;display:flex;align-items:center;gap:36px;padding:0 28px;height:64px;position:sticky;top:0;z-index:50}
   .brand{display:flex;align-items:center;gap:10px}
-  /* per-institution logo (config-driven; falls back to the Apostles mark) */
+  /* per-institution logo (config-driven; falls back to the Accelerator mark) */
   .brand .brandlogo{height:40px;width:auto;max-width:132px;object-fit:contain;display:block}
   .docbar .mk .brandlogo{height:30px;width:auto;max-width:96px;object-fit:contain;display:block}
   .brand .wm{display:flex;flex-direction:column;line-height:1}
@@ -17,8 +17,8 @@
   .brand .sub{font-size:10px;font-weight:600;color:#5B5B5B;margin-top:3px}
   nav.links{display:flex;align-items:center;gap:28px;font-size:15px}
   nav.links a{color:#1B1B1B;font-weight:500;display:inline-flex;align-items:center;gap:5px}
-  nav.links a.active{color:#3B29FF;font-weight:600}
-  nav.links a:hover{color:#3B29FF}
+  nav.links a.active{color:#57068C;font-weight:600}
+  nav.links a:hover{color:#57068C}
   .search{margin-left:auto;display:flex;align-items:center;gap:9px;background:#F1F1F1;border:1px solid #E2E2E2;border-radius:20px;padding:8px 16px;width:280px;font-size:13.5px;color:#5B5B5B}
   .search input{border:0;background:transparent;outline:0;font-size:13.5px;color:#1B1B1B;width:100%}
   .search input::placeholder{color:#5B5B5B}
@@ -28,10 +28,10 @@
   .card{background:#fff;border:1px solid #DFDFDF;border-radius:8px}
   .btn{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:6px;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer;border:1px solid transparent;transition:all 140ms;text-decoration:none}
   .btn:disabled{opacity:.55;cursor:default}
-  .btn-primary{background:#3B29FF;color:#fff}.btn-primary:hover{background:#2A1BD6}
-  .btn-ghost{background:#fff;color:#1B1B1B;border-color:#DFDFDF}.btn-ghost:hover{border-color:#3B29FF;color:#3B29FF}
+  .btn-primary{background:#57068C;color:#fff}.btn-primary:hover{background:#330662}
+  .btn-ghost{background:#fff;color:#1B1B1B;border-color:#DFDFDF}.btn-ghost:hover{border-color:#57068C;color:#57068C}
   .muted{color:#5B5B5B}
-  ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#CFCFCF;border-radius:10px}::-webkit-scrollbar-thumb:hover{background:#9c9cff}
+  ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#CFCFCF;border-radius:10px}::-webkit-scrollbar-thumb:hover{background:#AB82C5}
   @media(max-width:720px){
     header.nav{flex-wrap:wrap;height:auto;gap:10px 14px;padding:10px 16px}
     .brand .name{font-size:18px}.brand .brandlogo{height:32px}

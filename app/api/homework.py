@@ -55,7 +55,7 @@ def _student_email(request: Request) -> str:
 
 
 MSG_SOCRATIC = (
-    "Apostles is a Socratic writing tutor: it builds the framework, asks the "
+    "Accelerator is a Socratic writing tutor: it builds the framework, asks the "
     "questions, and sharpens your answers — it never writes the paper's prose. "
     "The words are yours.")
 

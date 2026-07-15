@@ -1,7 +1,12 @@
-/* Apostles — Atrium Light
-   Warm-paper light theme: white surfaces, ink-navy text, liturgical-gold
-   primary accent, soft pastel statuses.  Cards lift on hover.  Subtle
-   shadows, never glossy. */
+/* NYU Student Accelerator — Violet Light
+   Official NYU brand palette (nyu.edu brand guidelines, verified 2026-07-15):
+   NYU Violet #57068C primary, Deep Violet #330662, Medium Violet 1 #702B9D,
+   Light Violet 1 #AB82C5, Light Violet 2 #EEE6F3, Ultra Violet #8900E1
+   (digital accent, 6.7:1 on white), accents Magenta #FB0F78 / Teal #009B8A /
+   Yellow #F4EC51, neutral ramp #404040→#F2F2F2. Off-white page background per
+   NYU digital-accessibility guidance (WCAG 2.1 AA, ≥4.5:1 text contrast).
+   Typeface note: NYU's official font is the licensed custom "NYU Perstare"
+   (not bundled here); Archivo stack retained as the fallback. */
 
 :root {
     /* ============================================================
@@ -12,7 +17,7 @@
     /* — Page surfaces — soft off-white page, all card surfaces (including
        inner sub-cards) stay pure white.  Differentiation comes from
        borders + shadows, not from grey tints stacked inside cards. — */
-    --bg-base:       #FBFAF6;   /* warm paper canvas */
+    --bg-base:       #F2F2F2;   /* NYU neutral off-white canvas */
     --bg-base-grad:  none;
     --bg-panel:      #FFFFFF;
     --bg-elevated:   #FFFFFF;
@@ -20,15 +25,15 @@
     --bg-overlay:    rgba(11, 11, 11, 0.45);
 
     /* — Translucent overlay layers (still useful for hover states) — */
-    --surface-1:     rgba(40, 60, 122, 0.025);
-    --surface-2:     rgba(40, 60, 122, 0.045);
-    --surface-3:     rgba(40, 60, 122, 0.06);
-    --surface-4:     rgba(40, 60, 122, 0.10);
+    --surface-1:     rgba(87, 6, 140, 0.025);
+    --surface-2:     rgba(87, 6, 140, 0.045);
+    --surface-3:     rgba(87, 6, 140, 0.06);
+    --surface-4:     rgba(87, 6, 140, 0.10);
 
     /* — Borders — warm hairline rules — */
-    --border-subtle: #F1EFE7;
-    --border-mid:    #E7E4DA;
-    --border-strong: #D8D4C7;
+    --border-subtle: #EEE6F3;
+    --border-mid:    #D6D6D6;
+    --border-strong: #B8B8B8;
     --border:        var(--border-mid);
 
     /* — Text — ink black primary, falling off in steps. — */
@@ -39,26 +44,26 @@
     --text-faint:     #C7C9CE;
     --text-on-dark:   #FFFFFF;
 
-    /* — Brand accent — fountain-pen blue (primary action). — */
-    --accent:         #283C7A;
-    --accent-hover:   #1C2C5E;
-    --accent-strong:  #14224A;
-    --accent-faint:   rgba(40, 60, 122, 0.06);
-    --accent-soft:    rgba(40, 60, 122, 0.14);
-    --accent-mid:     rgba(40, 60, 122, 0.28);
-    --accent-strong-bg: rgba(40, 60, 122, 0.55);
-    --accent-glow:    rgba(40, 60, 122, 0.35);
-    --accent-grad:    linear-gradient(145deg, #2E4488 0%, #1C2C5E 100%);
-    --accent-grad-hover: linear-gradient(145deg, #1C2C5E 0%, #14224A 100%);
+    /* — Brand accent — NYU Violet #57068C (primary action); hover/strong = Deep Violet #330662. — */
+    --accent:         #57068C;
+    --accent-hover:   #330662;
+    --accent-strong:  #330662;
+    --accent-faint:   rgba(87, 6, 140, 0.06);
+    --accent-soft:    rgba(87, 6, 140, 0.14);
+    --accent-mid:     rgba(87, 6, 140, 0.28);
+    --accent-strong-bg: rgba(87, 6, 140, 0.55);
+    --accent-glow:    rgba(87, 6, 140, 0.35);
+    --accent-grad:    linear-gradient(145deg, #702B9D 0%, #330662 100%);
+    --accent-grad-hover: linear-gradient(145deg, #330662 0%, #330662 100%);
 
-    /* — Signature highlighter — citron. — */
-    --marker:         #D8F23A;
-    --marker-ink:     #2B3000;
+    /* — Signature highlighter — NYU Yellow #F4EC51, Deep Violet ink. — */
+    --marker:         #F4EC51;
+    --marker-ink:     #330662;
 
-    /* — Supplementary inkblue (secondary brand hue). — */
-    --purple:         #283C7A;
-    --purple-soft:    rgba(40, 60, 122, 0.10);
-    --purple-mid:     rgba(40, 60, 122, 0.22);
+    /* — Supplementary violet (secondary brand hue) — Medium Violet 1. — */
+    --purple:         #702B9D;
+    --purple-soft:    rgba(112, 43, 157, 0.10);
+    --purple-mid:     rgba(112, 43, 157, 0.22);
 
     /* — Status semantics — stamp red / ink green / brass. — */
     --positive:       #3F7A4E;
@@ -70,10 +75,10 @@
     --risk:           #C0412B;
     --risk-soft:      rgba(192, 65, 43, 0.10);
     --risk-mid:       rgba(192, 65, 43, 0.22);
-    --info:           #283C7A;
+    --info:           #57068C;
 
     /* — Course color fallback. — */
-    --course-fallback: #283C7A;
+    --course-fallback: #57068C;
 
     /* — Geometry — Udacity uses 12px corners. — */
     --radius-sm:    0.5rem;
@@ -83,12 +88,12 @@
     --radius-pill:  999px;
 
     /* — Shadows — light, layered.  Mirrors Udacity's subtle elevation. — */
-    --shadow-sm: 0 1px 2px rgba(11, 33, 90, 0.05),
-                 0 1px 3px rgba(11, 33, 90, 0.04);
-    --shadow:    0 4px 6px -1px rgba(11, 33, 90, 0.07),
-                 0 2px 4px -2px rgba(11, 33, 90, 0.05);
-    --shadow-lg: 0 12px 16px -4px rgba(11, 33, 90, 0.10),
-                 0 4px 6px -2px rgba(11, 33, 90, 0.05);
+    --shadow-sm: 0 1px 2px rgba(51, 6, 98, 0.05),
+                 0 1px 3px rgba(51, 6, 98, 0.04);
+    --shadow:    0 4px 6px -1px rgba(51, 6, 98, 0.07),
+                 0 2px 4px -2px rgba(51, 6, 98, 0.05);
+    --shadow-lg: 0 12px 16px -4px rgba(51, 6, 98, 0.10),
+                 0 4px 6px -2px rgba(51, 6, 98, 0.05);
 
     /* — Lift treatments (replaces the old lacquer trio). — */
     --lacquer-top:        none;
@@ -169,13 +174,13 @@ body {
 }
 .orb-2 {
     width: 200px; height: 200px;
-    background: #fd79a8;
+    background: #FB0F78;
     bottom: 10%; right: -40px;
     animation: drift 10s ease-in-out infinite alternate-reverse;
 }
 .orb-3 {
     width: 160px; height: 160px;
-    background: #00cec9;
+    background: #009B8A;
     top: 40%; left: 60%;
     animation: drift 14s ease-in-out infinite alternate;
 }
@@ -375,7 +380,7 @@ body {
     box-shadow: 0 4px 16px var(--accent-glow);
 }
 .btn-next:hover:not(:disabled) {
-    background: #7c6ef0;
+    background: #8900E1;
     transform: translateY(-1px);
     box-shadow: 0 6px 20px var(--accent-glow);
 }
@@ -556,7 +561,7 @@ body {
     cursor: pointer;
     transition: background 0.2s;
 }
-.btn-small:hover { background: #7c6ef0; }
+.btn-small:hover { background: #8900E1; }
 
 /* Dashboard grid */
 .dashboard-grid {
@@ -738,7 +743,7 @@ body {
     font-family: var(--font);
     transition: background 0.2s;
 }
-.chat-input-form button:hover { background: #7c6ef0; }
+.chat-input-form button:hover { background: #8900E1; }
 .chat-input-form button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* =========================================================================
@@ -1558,7 +1563,7 @@ body {
     font-family: var(--font);
     transition: background 0.15s;
 }
-.email-send-btn:hover { background: #7c6ef0; }
+.email-send-btn:hover { background: #8900E1; }
 .email-send-status {
     font-size: 0.75rem;
     color: rgba(255,255,255,0.5);
@@ -2038,7 +2043,7 @@ body {
     flex-shrink: 0;
     transition: background 0.15s;
 }
-.cal-chat-send:hover { background: #7c6ef0; }
+.cal-chat-send:hover { background: #8900E1; }
 
 /* =========================================================================
    PHOSPHOR ICONS — duotone, sized per context via font-size
@@ -2125,7 +2130,7 @@ body {
     vertical-align: middle;
 }
 .briefing-resolve:hover {
-    background: #7c6ef0;
+    background: #8900E1;
     transform: translateY(-1px);
 }
 
@@ -2213,7 +2218,7 @@ body {
     flex-shrink: 0;
 }
 .chat-compose button:hover {
-    background: #7c6ef0;
+    background: #8900E1;
     transform: translateY(-1px);
 }
 .chat-compose button:disabled {
@@ -2853,7 +2858,7 @@ body {
 .account-menu-item-icon {
     width: 32px; height: 32px; border-radius: 8px;
     background: rgba(155, 135, 245, 0.15);
-    color: #9b87f5;
+    color: #AB82C5;
     display: flex; align-items: center; justify-content: center;
     font-size: 0.85rem; flex-shrink: 0;
 }
@@ -2871,7 +2876,7 @@ body {
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .account-menu-item-biz {
-    font-size: 0.68rem; color: #9b87f5; opacity: 0.7;
+    font-size: 0.68rem; color: #AB82C5; opacity: 0.7;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .account-menu-item-status {
@@ -2894,7 +2899,7 @@ body {
 }
 .account-menu-add-group { display: flex; flex-direction: column; }
 .account-menu-add {
-    display: block; padding: 8px 16px; color: #9b87f5;
+    display: block; padding: 8px 16px; color: #AB82C5;
     text-decoration: none; font-size: 0.82rem; font-weight: 600;
     transition: background 0.1s;
 }
@@ -3126,7 +3131,7 @@ body {
 .brightspace-knowledge .bk-extract-btn {
     background: var(--accent-soft);
     border: 1px solid var(--accent-glow);
-    color: #d6c8ff; font-size: 0.74rem; font-weight: 600;
+    color: #EEE6F3; font-size: 0.74rem; font-weight: 600;
     padding: 5px 12px; border-radius: 6px;
     cursor: pointer; font-family: inherit;
     transition: background 0.15s;
@@ -3294,7 +3299,7 @@ body {
 .bk-asg-extract .bk-extract-btn {
     background: var(--accent-soft);
     border: 1px solid var(--accent-glow);
-    color: #d6c8ff;
+    color: #EEE6F3;
     font-size: 0.74rem; font-weight: 600;
     padding: 5px 12px; border-radius: 6px;
     cursor: pointer; font-family: inherit;
@@ -3573,7 +3578,7 @@ body.bk-fs-locked { overflow: hidden; }
     align-self: flex-start;
     background: var(--accent-soft);
     border: 1px solid var(--accent-mid);
-    color: #d6c8ff;
+    color: #EEE6F3;
     font: inherit; font-size: 0.78rem; font-weight: 600;
     padding: 0.5rem 0.95rem;
     border-radius: 999px;
@@ -3712,7 +3717,7 @@ body.bk-fs-locked { overflow: hidden; }
 .bk-fs-task-list {
     margin: 0; padding: 0 0 0 1.4rem;
     display: flex; flex-direction: column; gap: 0.4rem;
-    color: #d8d4ee; font-size: 0.92rem; line-height: 1.5;
+    color: #EEE6F3; font-size: 0.92rem; line-height: 1.5;
 }
 .bk-fs-task-list li::marker { color: var(--accent-strong); font-weight: 700; }
 
@@ -3804,7 +3809,7 @@ body.bk-fs-locked { overflow: hidden; }
 .brightspace-sync-btn {
     background: var(--accent-soft);
     border: 1px solid var(--accent-mid);
-    color: #cfc4ff;
+    color: #EEE6F3;
     padding: 0.42rem 0.85rem;
     border-radius: 999px;
     font-size: 0.78rem; font-weight: 600;
@@ -4011,7 +4016,7 @@ body.bk-fs-locked { overflow: hidden; }
     display: inline-flex; align-items: center; gap: 0.35rem;
     background: rgba(124, 92, 255, 0.14);
     border: 1px solid var(--accent-mid);
-    color: #d6c8ff;
+    color: #EEE6F3;
     padding: 0.45rem 0.75rem;
     border-radius: 999px;
     font: inherit; font-size: 0.75rem; font-weight: 600;
@@ -4040,7 +4045,7 @@ body.bk-fs-locked { overflow: hidden; }
     display: inline-flex; align-items: center; gap: 0.45rem;
     background: var(--accent-soft);
     border: 1px solid var(--accent-mid);
-    color: #d6c8ff;
+    color: #EEE6F3;
     padding: 0.5rem 0.85rem;
     border-radius: 8px;
     font: inherit; font-size: 0.78rem; font-weight: 600;
@@ -4556,7 +4561,7 @@ body.bk-fs-locked { overflow: hidden; }
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid rgba(255, 255, 255, 0.07);
     border-radius: 0.45rem;
-    color: #d8d4ee;
+    color: #EEE6F3;
     padding: 0.45rem 0.6rem;
     font-size: 0.83rem; line-height: 1.45;
     cursor: pointer;
@@ -4592,7 +4597,7 @@ body.bk-fs-locked { overflow: hidden; }
 .coach-quickreply-btn {
     background: var(--accent-faint);
     border: 1px solid var(--accent-mid);
-    color: #cfc4ff;
+    color: #EEE6F3;
     padding: 0.32rem 0.7rem;
     border-radius: 999px;
     font-size: 0.74rem; font-weight: 600;
@@ -4630,7 +4635,7 @@ body.bk-fs-locked { overflow: hidden; }
     color: rgba(255, 255, 255, 0.65);
     line-height: 1.45;
 }
-.coach-msg-cite strong { color: #cfc4ff; }
+.coach-msg-cite strong { color: #EEE6F3; }
 .coach-msg-cite div { margin-top: 0.15rem; }
 .coach-msg {
     display: flex; gap: 0.55rem; max-width: 92%;
@@ -5065,7 +5070,7 @@ body.bk-fs-locked { overflow: hidden; }
 .dio-stat-positive .dio-stat-value { color: var(--positive); }
 .dio-stat-neutral { border-color: var(--accent-mid); }
 .dio-stat-neutral .dio-stat-icon { background: rgba(124, 92, 255, 0.16); color: var(--accent-strong); }
-.dio-stat-neutral .dio-stat-value { color: #cfc4ff; }
+.dio-stat-neutral .dio-stat-value { color: #EEE6F3; }
 .dio-stat-risk { border-color: rgba(255, 99, 99, 0.30); }
 .dio-stat-risk .dio-stat-icon { background: rgba(255, 99, 99, 0.16); color: var(--risk); }
 .dio-stat-risk .dio-stat-value { color: var(--risk); }
@@ -5685,7 +5690,7 @@ body.bk-fs-locked { overflow: hidden; }
 .dio-quickreply-btn {
     background: var(--accent-faint);
     border: 1px solid var(--accent-mid);
-    color: #cfc4ff;
+    color: #EEE6F3;
     padding: 0.35rem 0.75rem;
     border-radius: 999px;
     font-size: 0.74rem; font-weight: 600;
@@ -6583,7 +6588,7 @@ textarea:focus {
     color: var(--text-primary) !important;
 }
 
-/* Numbered task list (1. Review… 2. Practice…) — was lavender #d8d4ee
+/* Numbered task list (1. Review… 2. Practice…) — was lavender #EEE6F3
    on dark; flip to navy on white. */
 .bk-fs-task-list {
     color: var(--text-primary) !important;
@@ -6643,7 +6648,7 @@ textarea:focus {
 .bk-asg-fs-chat-bar {
     background: var(--bg-panel) !important;
     border-top: 1px solid var(--border-mid) !important;
-    box-shadow: 0 -1px 4px rgba(11, 33, 90, 0.04);
+    box-shadow: 0 -1px 4px rgba(51, 6, 98, 0.04);
 }
 .bk-asg-fs-chat-form input {
     background: var(--bg-elevated) !important;
@@ -6693,7 +6698,7 @@ textarea:focus {
 
 /* Native file viewer (PDF / video modal). */
 .bk-file-viewer {
-    background: rgba(11, 33, 90, 0.55) !important;
+    background: rgba(51, 6, 98, 0.55) !important;
     backdrop-filter: blur(8px);
 }
 .bk-file-viewer-header {
@@ -7956,21 +7961,21 @@ button:focus-visible {
  * it wins specificity over the Atrium Light tokens above.
  * ───────────────────────────────────────────────────────────────────────── */
 :root, html, body {
-    --bg-base:        #FBFAF6;   /* warm paper canvas */
-    --bg-base-grad:   #FBFAF6;
+    --bg-base:        #F2F2F2;   /* warm paper canvas */
+    --bg-base-grad:   #F2F2F2;
     --bg-panel:       #FFFFFF;
     --bg-elevated:    #FFFFFF;
     --bg-row:         #FFFFFF;
     --bg-overlay:     rgba(11, 11, 11, 0.45);
 
-    --surface-1:      rgba(40, 60, 122, 0.025);
-    --surface-2:      rgba(40, 60, 122, 0.045);
-    --surface-3:      rgba(40, 60, 122, 0.06);
-    --surface-4:      rgba(40, 60, 122, 0.10);
+    --surface-1:      rgba(87, 6, 140, 0.025);
+    --surface-2:      rgba(87, 6, 140, 0.045);
+    --surface-3:      rgba(87, 6, 140, 0.06);
+    --surface-4:      rgba(87, 6, 140, 0.10);
 
-    --border-subtle:  #F1EFE7;
-    --border-mid:     #E7E4DA;
-    --border-strong:  #D8D4C7;
+    --border-subtle:  #EEE6F3;
+    --border-mid:     #D6D6D6;
+    --border-strong:  #B8B8B8;
 
     --text-primary:   #16181D;   /* ink — primary text */
     --text-secondary: #3C4049;
@@ -7979,26 +7984,26 @@ button:focus-visible {
     --text-faint:     #A2A5AE;
     --text-on-dark:   #FFFFFF;
 
-    --accent:         #283C7A;   /* fountain-pen blue — primary action */
-    --accent-hover:   #1C2C5E;
-    --accent-strong:  #14224A;
-    --accent-grad:    linear-gradient(145deg, #2E4488 0%, #1C2C5E 100%);
-    --accent-grad-hover: linear-gradient(145deg, #1C2C5E 0%, #14224A 100%);
+    --accent:         #57068C;   /* fountain-pen blue — primary action */
+    --accent-hover:   #330662;
+    --accent-strong:  #330662;
+    --accent-grad:    linear-gradient(145deg, #702B9D 0%, #330662 100%);
+    --accent-grad-hover: linear-gradient(145deg, #330662 0%, #330662 100%);
 
-    --marker:         #D8F23A;   /* citron highlighter — the signature */
-    --marker-ink:     #2B3000;
+    --marker:         #F4EC51;   /* citron highlighter — the signature */
+    --marker-ink:     #330662;
 
-    --purple:         #283C7A;
+    --purple:         #57068C;
     --positive:       #3F7A4E;
     --warning:        #A8791C;
     --risk:           #C0412B;
-    --info:           #283C7A;
+    --info:           #57068C;
 
     --bg-dark:        var(--bg-base);
     --bg-card:        var(--bg-panel);
     --bg-card-solid:  var(--bg-panel);
     --glass:          #FFFFFF;
-    --course-fallback: #283C7A;
+    --course-fallback: #57068C;
 
     color-scheme: light;
 }

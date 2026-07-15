@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>{{ assignment.title }} — Paper — Apostles</title>
+<title>{{ assignment.title }} — Paper — Accelerator</title>
 {% include "_theme.html" %}
 <style>
   html,body{height:100%}
@@ -20,42 +20,42 @@
   body.resizing .sec-ed{pointer-events:none}
   .rail-scroll{flex:1;overflow-y:auto;padding:18px 20px 12px}
   .crumb{display:flex;align-items:center;gap:7px;font-size:12px;color:#5B5B5B;margin-bottom:12px;flex-wrap:wrap}
-  .crumb a{color:#3B29FF}.crumb .sep{color:#C7C7C7}.crumb strong{color:#1B1B1B;font-weight:600}
+  .crumb a{color:#57068C}.crumb .sep{color:#C7C7C7}.crumb strong{color:#1B1B1B;font-weight:600}
   .ahead h1{font-size:17px;font-weight:700;line-height:1.3;color:#101010}
   .ahead .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
   .pill{font-size:11px;font-weight:500;padding:3px 10px;border-radius:20px;border:1px solid #DFDFDF;color:#5B5B5B}
-  .pill.due{background:#EDEBFF;border-color:#EDEBFF;color:#3B29FF;font-weight:600}
+  .pill.due{background:#EDEBFF;border-color:#EDEBFF;color:#57068C;font-weight:600}
   .banner{margin:12px 0 0;background:#F0FBF4;border:1px solid #CDEBD9;border-radius:8px;padding:9px 12px;font-size:11.5px;line-height:1.55;color:#1A6E42}
   .banner b{color:#125639}
   .blk{margin-top:16px}
   .blk-h{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#8A8A8A;margin-bottom:7px;display:flex;align-items:center;justify-content:space-between}
-  .blk-h .act{font-size:11px;letter-spacing:0;text-transform:none;color:#3B29FF;cursor:pointer;font-weight:600}
+  .blk-h .act{font-size:11px;letter-spacing:0;text-transform:none;color:#57068C;cursor:pointer;font-weight:600}
   .req .txt{font-size:12.5px;line-height:1.55;color:#333;white-space:pre-wrap;max-height:130px;overflow-y:auto}
   .txt.none{color:#9A9A9A;font-style:italic}
   .crit{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px dashed #E6E3FF;font-size:12.5px;color:#2A2A2A;cursor:pointer}
-  .crit:hover .rn{background:#3B29FF;color:#fff}
-  .crit .rn{flex:0 0 auto;font-size:10.5px;font-weight:700;color:#3B29FF;background:#EDEBFF;border-radius:6px;padding:2px 7px;margin-top:1px;transition:all .12s}
+  .crit:hover .rn{background:#57068C;color:#fff}
+  .crit .rn{flex:0 0 auto;font-size:10.5px;font-weight:700;color:#57068C;background:#EDEBFF;border-radius:6px;padding:2px 7px;margin-top:1px;transition:all .12s}
   .crit .src{flex:0 0 auto;font-size:10px;color:#9A9A9A;margin-top:3px}
   .crit .src.inferred{color:#B45309}
   .crit-note{margin-top:8px;font-size:11.5px;color:#B45309;background:#FEF3C7;border-radius:8px;padding:7px 10px}
   .oli{display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid #ECECEC;border-radius:7px;background:#FAFAFA;font-size:12.5px;cursor:pointer;margin-bottom:5px}
   .oli:hover{border-color:#c9c2ff}
-  .oli.active{border-color:#3B29FF;background:#F6F5FF}
+  .oli.active{border-color:#57068C;background:#F6F5FF}
   .oli .num{width:20px;height:20px;flex:0 0 20px;border-radius:50%;background:#E7E7E7;color:#6B6B6B;font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center}
   .oli.approved .num{background:#1A9E5C;color:#fff}
-  .oli.draft .num{background:#3B29FF;color:#fff}
+  .oli.draft .num{background:#57068C;color:#fff}
   .oli .ti{flex:1;color:#1B1B1B;font-weight:600;line-height:1.3}
   .serves{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle}
-  .serves .rn{font-size:9.5px;font-weight:700;color:#3B29FF;background:#EDEBFF;border-radius:5px;padding:1px 5px}
+  .serves .rn{font-size:9.5px;font-weight:700;color:#57068C;background:#EDEBFF;border-radius:5px;padding:1px 5px}
   .briefcard{background:#F6F5FF;border:1px solid #E6E3FF;border-radius:10px;padding:12px 13px;font-size:12.5px}
   .briefcard .bp{color:#2A2A2A;margin-bottom:6px;line-height:1.5}
-  .briefcard .bq-h{font-size:10.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#3B29FF;margin:9px 0 4px}
+  .briefcard .bq-h{font-size:10.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#57068C;margin:9px 0 4px}
   .briefcard ol.bq,.briefcard ul.bq{margin:0 0 4px 18px;color:#2A2A2A}
   .briefcard .bq li{margin:5px 0;line-height:1.5;cursor:pointer}
-  .briefcard .bq li:hover{color:#3B29FF}
+  .briefcard .bq li:hover{color:#57068C}
   .briefserves{margin:0 0 8px;font-size:11.5px;color:#5B5B5B;line-height:1.7}
-  .briefserves .rn{font-size:10px;font-weight:700;color:#3B29FF;background:#EDEBFF;border-radius:5px;padding:1px 5px;margin-right:3px}
-  .briefcard .brd summary{cursor:pointer;color:#3B29FF;font-weight:600;font-size:12px;margin-top:8px}
+  .briefserves .rn{font-size:10px;font-weight:700;color:#57068C;background:#EDEBFF;border-radius:5px;padding:1px 5px;margin-right:3px}
+  .briefcard .brd summary{cursor:pointer;color:#57068C;font-weight:600;font-size:12px;margin-top:8px}
   .briefcard .brx{margin:7px 0;padding:7px 9px;background:#fff;border:1px solid #E6E3FF;border-radius:8px;color:#5B5B5B;font-size:11.5px}
   .briefcard .brx b{color:#2A2A2A;display:block;margin-bottom:2px}
   .qhint{margin-top:7px;font-size:11px;color:#9A9A9A}
@@ -71,20 +71,20 @@
   .notice{margin-top:10px;background:#FEF3C7;color:#92600A;border-radius:8px;padding:9px 12px;font-size:12px;line-height:1.5}
   .prog-i{display:none;color:#8A8A8A;font-size:12px;margin-top:8px}
   .prog-i.on{display:block}
-  .dot{display:inline-block;animation:blink 1.2s infinite;color:#3B29FF}.dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+  .dot{display:inline-block;animation:blink 1.2s infinite;color:#57068C}.dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
   @keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:1}}
   /* coach chat pinned to the rail's bottom */
   .coach{flex:0 0 auto;border-top:1px solid #E6E3FF;background:#FDFCFF;display:flex;flex-direction:column;max-height:46%}
-  .coach-h{padding:9px 20px 0;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#3B29FF;text-align:center}
+  .coach-h{padding:9px 20px 0;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#57068C;text-align:center}
   .coach-log{flex:1;overflow-y:auto;padding:8px 20px;display:flex;flex-direction:column;gap:8px}
   .coach-log:empty{padding:0;min-height:0;flex:0 0 4px}
   .msg{max-width:92%;padding:8px 11px;border-radius:11px;font-size:12.5px;line-height:1.55;white-space:pre-wrap}
-  .msg.me{align-self:flex-end;background:#3B29FF;color:#fff;border-bottom-right-radius:4px}
+  .msg.me{align-self:flex-end;background:#57068C;color:#fff;border-bottom-right-radius:4px}
   .msg.ai{align-self:flex-start;background:#F1EFFF;color:#26203F;border-bottom-left-radius:4px;white-space:normal}
   .msg.ai b{color:#17103F}
   .msg.ai ul,.msg.ai ol{margin:5px 0 5px 17px;padding:0}
   .msg.ai li{margin:3px 0}
-  .msg.ai .rn{font-size:10px;font-weight:700;color:#3B29FF;background:#fff;border:1px solid #D9D4FF;border-radius:5px;padding:0 5px;white-space:nowrap}
+  .msg.ai .rn{font-size:10px;font-weight:700;color:#57068C;background:#fff;border:1px solid #D9D4FF;border-radius:5px;padding:0 5px;white-space:nowrap}
   .c-legend{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;padding-bottom:6px;border-bottom:1px dashed #DDD6FF}
   .c-legend .concept{font-size:10.5px}
   .concept{padding:0 5px;border-radius:5px;font-weight:600;white-space:nowrap}
@@ -97,7 +97,7 @@
   .msg.hint{align-self:stretch;background:none;color:#9A9A9A;font-size:11.5px;text-align:center;padding:2px}
   .coach-in{display:flex;gap:8px;padding:6px 20px 12px}
   .coach-in textarea{flex:1;border:1px solid #DFDFDF;border-radius:10px;padding:9px 12px;font-family:inherit;font-size:12.5px;resize:none;height:40px;max-height:160px;overflow-y:auto;line-height:1.5}
-  .coach-in textarea:focus{outline:none;border-color:#3B29FF}
+  .coach-in textarea:focus{outline:none;border-color:#57068C}
   .coach-in button{flex:0 0 auto}
   /* ── right pane: the writing canvas ── */
   .deskwrap{flex:1;display:flex;flex-direction:column;min-width:0;background:#E9E9F0}
@@ -120,7 +120,7 @@
   .sec-h{display:flex;align-items:center;gap:10px;margin-bottom:6px}
   .sec-h h2{font-family:Georgia,serif;font-size:16.5px;font-weight:700;color:#101010;flex:1}
   .chip{font-size:9.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:2px 8px;border-radius:10px;background:#EFEFEF;color:#8A8A8A;white-space:nowrap}
-  .chip.draft{background:#EDEBFF;color:#3B29FF}
+  .chip.draft{background:#EDEBFF;color:#57068C}
   .chip.approved{background:#E7F7EE;color:#1A9E5C}
   .sec-done{font-size:10.5px;font-weight:700;color:#1A9E5C;background:none;border:1px solid #BEE3CD;border-radius:10px;
     padding:2px 9px;cursor:pointer;font-family:inherit;white-space:nowrap}
@@ -140,11 +140,11 @@
     box-shadow:0 8px 28px rgba(0,0,0,.16);padding:5px;min-width:210px;display:none}
   .ctxmenu.on{display:block}
   .ctxmenu .lbl{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:#9A9A9A;font-weight:700;padding:6px 10px 4px}
-  .ctxmenu .lbl .q{color:#3B29FF;font-weight:600;text-transform:none;letter-spacing:0}
+  .ctxmenu .lbl .q{color:#57068C;font-weight:600;text-transform:none;letter-spacing:0}
   .ctxmenu button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:none;border:none;
     padding:9px 10px;border-radius:7px;font-family:inherit;font-size:13px;color:#1B1B1B;cursor:pointer}
-  .ctxmenu button:hover{background:#F6F5FF;color:#3B29FF}
-  .ctxmenu button .ic{width:16px;text-align:center;color:#3B29FF}
+  .ctxmenu button:hover{background:#F6F5FF;color:#57068C}
+  .ctxmenu button .ic{width:16px;text-align:center;color:#57068C}
   @media(max-width:980px){
     .studio{flex-direction:column;overflow-y:auto}
     .splitbar{display:none}
@@ -176,7 +176,7 @@
             {% if assignment.due %}<span class="pill due">Due {{ assignment.due }}</span>{% endif %}
             {% if assignment.points %}<span class="pill">{{ assignment.points }} pts</span>{% endif %}
           </div>
-          <div class="banner"><b>You write every word — Apostles asks the questions.</b> Probe any requirement or question in the coach below; write on the canvas to the right.</div>
+          <div class="banner"><b>You write every word — Accelerator asks the questions.</b> Probe any requirement or question in the coach below; write on the canvas to the right.</div>
         </div>
 
         <div class="blk req">
@@ -667,7 +667,7 @@ async function ensureStarted(){
 /* ── draggable split between the Socratic rail and the canvas ── */
 (function(){
   const bar=$('splitbar'), rail=document.querySelector('.rail');
-  const saved=parseInt(localStorage.getItem('apostles.paper.railw')||'',10);
+  const saved=parseInt(localStorage.getItem('accelerator.paper.railw')||'',10);
   if(saved>=300&&saved<=680) rail.style.width=saved+'px';
   let drag=false;
   bar.addEventListener('pointerdown',e=>{
@@ -682,10 +682,10 @@ async function ensureStarted(){
   const end=e=>{
     if(!drag) return;
     drag=false; bar.classList.remove('on'); document.body.classList.remove('resizing');
-    localStorage.setItem('apostles.paper.railw', parseInt(rail.style.width,10)||430);
+    localStorage.setItem('accelerator.paper.railw', parseInt(rail.style.width,10)||430);
   };
   bar.addEventListener('pointerup',end); bar.addEventListener('pointercancel',end);
-  bar.addEventListener('dblclick',()=>{ rail.style.width='430px'; localStorage.removeItem('apostles.paper.railw'); });
+  bar.addEventListener('dblclick',()=>{ rail.style.width='430px'; localStorage.removeItem('accelerator.paper.railw'); });
 })();
 window.addEventListener('beforeunload',e=>{ if(DIRTY.size){ e.preventDefault(); e.returnValue=''; } });
 </script>

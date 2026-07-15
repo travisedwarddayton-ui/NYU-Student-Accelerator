@@ -3,7 +3,7 @@
 Mirrors ``app/faith_config.py`` / ``app/lms_config.py``: per-institution
 variation is **config, never code branches**. Each school renders its OWN logo
 in the top nav and the document bar; an unknown institution falls back to the
-generic Apostles mark (handled in the templates).
+generic Accelerator mark (handled in the templates).
 
 Logos are localized under ``app/templates/static/branding/<domain>.<ext>`` and
 served from ``/static`` — no external hotlink at render time (robust + offline,
@@ -20,7 +20,7 @@ from typing import Optional, TypedDict
 
 class Branding(TypedDict):
     name: str          # human-readable institution name (logo alt / nav sub-line)
-    logo_url: str      # "/static/..." path (preferred) or absolute URL; "" → Apostles mark
+    logo_url: str      # "/static/..." path (preferred) or absolute URL; "" → Accelerator mark
 
 
 # Source of truth — keyed by institution domain (email domain / university_domain).
@@ -59,7 +59,7 @@ async def harvest_institution_branding(domain: str) -> bool:
     page carries its logo and name (e.g. <img src=… alt="Holy Sophia
     University">). Localize the image into GridFS (no hotlink at render —
     the repo's own rule) and register the branding. Idempotent; fail-soft:
-    any failure just leaves the neutral Apostles mark."""
+    any failure just leaves the neutral Accelerator mark."""
     import logging
     import re as _re
     d = (domain or "").lower().strip()
@@ -105,7 +105,7 @@ async def harvest_institution_branding(domain: str) -> bool:
 
 def branding_for_institution(domain: Optional[str]) -> Branding:
     """Return the institution's branding — static table first, then the
-    dynamically harvested layer — or the neutral default (Apostles mark)."""
+    dynamically harvested layer — or the neutral default (Accelerator mark)."""
     if not domain:
         return DEFAULT_BRANDING
     d = domain.lower().strip()

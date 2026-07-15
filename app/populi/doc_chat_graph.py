@@ -189,7 +189,7 @@ async def _generate(state: DocChatState, config) -> dict:
     from app.patristics.context import patristic_overlay
     pat_block, _pat = await patristic_overlay(state.get("question") or "", k=4)
     system = (
-        f"You are Apostles, a study companion in an ongoing conversation about the "
+        f"You are Accelerator, a study companion in an ongoing conversation about the "
         f"document \"{state.get('doc_name') or 'this document'}\". The numbered "
         f"passages below (from {scope} the document) are your authoritative source "
         f"for facts ABOUT THIS DOCUMENT — do not invent details about it. Use the "

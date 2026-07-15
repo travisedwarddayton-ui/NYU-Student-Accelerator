@@ -34,9 +34,9 @@ _VIDEO_ID_RE = re.compile(
     r"(?:youtube\.com/(?:watch\?(?:[^#]*&)?v=|shorts/|embed/|live/)|youtu\.be/)"
     r"([A-Za-z0-9_-]{11})")
 
-# Whisper fallback is opt-out (APOSTLES_WHISPER=0) — it is a real CPU cost.
-_WHISPER_ENABLED = os.environ.get("APOSTLES_WHISPER", "1") == "1"
-_WHISPER_MODEL = os.environ.get("APOSTLES_WHISPER_MODEL", "small")
+# Whisper fallback is opt-out (ACCELERATOR_WHISPER=0) — it is a real CPU cost.
+_WHISPER_ENABLED = os.environ.get("ACCELERATOR_WHISPER", "1") == "1"
+_WHISPER_MODEL = os.environ.get("ACCELERATOR_WHISPER_MODEL", "small")
 # One Whisper job at a time — a second concurrent transcription on the web
 # container's CPUs would starve request handling.
 _whisper_lock = asyncio.Lock()

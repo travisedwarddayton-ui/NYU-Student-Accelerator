@@ -1,5 +1,5 @@
 /**
- * Apostles Agent Service — entry point.
+ * Accelerator Agent Service — entry point.
  * Express server on port 3100 with custom tool-equipped agents.
  */
 
@@ -13,16 +13,16 @@ const app = express()
 app.use(express.json({ limit: '1mb' }))
 app.use(router)
 
-console.log(`[apostles-agents] tools registered: ${toolRegistry.list().map((t) => t.name).join(', ')}`)
+console.log(`[accelerator-agents] tools registered: ${toolRegistry.list().map((t) => t.name).join(', ')}`)
 
 const server = app.listen(config.port, () => {
-  console.log(`[apostles-agents] listening on :${config.port}`)
-  console.log(`[apostles-agents] neo4j: ${config.neo4jUri}`)
-  console.log(`[apostles-agents] fastapi: ${config.fastapiUrl}`)
+  console.log(`[accelerator-agents] listening on :${config.port}`)
+  console.log(`[accelerator-agents] neo4j: ${config.neo4jUri}`)
+  console.log(`[accelerator-agents] fastapi: ${config.fastapiUrl}`)
 })
 
 async function shutdown() {
-  console.log('[apostles-agents] shutting down...')
+  console.log('[accelerator-agents] shutting down...')
   server.close()
   await closeNeo4j()
   process.exit(0)
