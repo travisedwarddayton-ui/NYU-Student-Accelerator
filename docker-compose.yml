@@ -31,9 +31,10 @@ services:
       FALKOR_HOST: falkordb
       FALKOR_PORT: '6379'
       FALKOR_PASSWORD: ''
-      FALKOR_DB_PREFIX: student_
+      FALKOR_DB_PREFIX: nyu_student_
+      FALKOR_CORPUS_PREFIX: nyu_corpus_
       MONGO_URI: mongodb://mongodb:27017
-      MONGO_DB: dio
+      MONGO_DB: nyu_accelerator
       MONGO_STUDENTS_COLLECTION: students
       # ─── Local-only LLM (no Anthropic credits) ─────────────────────────
       # Shim translates Anthropic /v1/messages → OpenAI-compatible → local
@@ -68,9 +69,10 @@ services:
       FALKOR_HOST: falkordb
       FALKOR_PORT: '6379'
       FALKOR_PASSWORD: ''
-      FALKOR_DB_PREFIX: student_
+      FALKOR_DB_PREFIX: nyu_student_
+      FALKOR_CORPUS_PREFIX: nyu_corpus_
       MONGO_URI: mongodb://mongodb:27017
-      MONGO_DB: dio
+      MONGO_DB: nyu_accelerator
       MONGO_STUDENTS_COLLECTION: students
       # 172.18.0.1 is the pac-student-platform_default bridge gateway → host.
       # The default bridge gateway (172.17.0.1) belongs to a different network
@@ -97,9 +99,10 @@ services:
       FALKOR_HOST: falkordb
       FALKOR_PORT: '6379'
       FALKOR_PASSWORD: ''
-      FALKOR_DB_PREFIX: student_
+      FALKOR_DB_PREFIX: nyu_student_
+      FALKOR_CORPUS_PREFIX: nyu_corpus_
       MONGO_URI: mongodb://mongodb:27017
-      MONGO_DB: dio
+      MONGO_DB: nyu_accelerator
       MONGO_STUDENTS_COLLECTION: students
     depends_on:
       openclaw:

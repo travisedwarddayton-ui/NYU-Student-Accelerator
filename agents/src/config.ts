@@ -10,11 +10,11 @@ export const config = {
   falkorHost: process.env.FALKOR_HOST || 'falkordb',
   falkorPort: parseInt(process.env.FALKOR_PORT || '6379', 10),
   falkorPassword: process.env.FALKOR_PASSWORD || '',
-  falkorDbPrefix: process.env.FALKOR_DB_PREFIX || 'student_',
+  falkorDbPrefix: process.env.FALKOR_DB_PREFIX || 'nyu_student_',
   // Post-FalkorDB-migration: identity + OAuth tokens live in the central Mongo
   // `students` collection; per-student knowledge graphs (including
-  // PortalSession + ConversationMessage) live in FalkorDB `student_<sanitized>`.
+  // PortalSession + ConversationMessage) live in FalkorDB `nyu_student_<sanitized>`.
   mongoUri: process.env.MONGO_URI || 'mongodb://mongodb:27017',
-  mongoDb: process.env.MONGO_DB || 'dio',
+  mongoDb: process.env.MONGO_DB || 'nyu_accelerator',
   mongoStudentsCollection: process.env.MONGO_STUDENTS_COLLECTION || 'students',
 } as const

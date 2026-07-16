@@ -26,14 +26,14 @@ class Settings(BaseSettings):
     falkor_host: str = 'localhost'
     falkor_port: int = 6379
     falkor_password: str = ''
-    falkor_db_prefix: str = 'student_'
+    falkor_db_prefix: str = 'nyu_student_'
     # Shared, deduplicated reading-material corpora — one graph per institution
-    # (corpus_<institution_id>). See docs/engineering/institution_level_data_model.md.
-    falkor_corpus_prefix: str = 'corpus_'
+    # (nyu_corpus_<institution_id>). See docs/engineering/institution_level_data_model.md.
+    falkor_corpus_prefix: str = 'nyu_corpus_'
 
     # MongoDB (student registry — identity, OAuth tokens, sync state)
     mongo_uri: str = 'mongodb://mongodb:27017'
-    mongo_db: str = 'dio'
+    mongo_db: str = 'nyu_accelerator'
     mongo_students_collection: str = 'students'
     mongo_institutions_collection: str = 'institutions'
 
