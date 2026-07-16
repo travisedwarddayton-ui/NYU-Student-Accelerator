@@ -15,8 +15,16 @@ automatically whenever the 8B embedder is resident.
 from __future__ import annotations
 
 import logging
+import os
 
 logger = logging.getLogger(__name__)
+
+
+def patristics_enabled() -> bool:
+    """Secular deployments (e.g. NYU) set PATRISTICS_ENABLED=0 to switch off the
+    Church-Fathers overlay entirely, so the assistant stays agnostic to the
+    material. Defaults on to preserve the confessional (Apostles) behaviour."""
+    return os.environ.get("PATRISTICS_ENABLED", "1").strip().lower() not in ("0", "false", "no", "off")
 
 # Section header the model sees — makes clear these are shared reference sources
 # to weave in and cite, distinct from (and never overriding) the primary material.
@@ -54,5 +62,7 @@ async def patristic_overlay(query: str, k: int = 4) -> tuple[str, list[dict]]:
     """Return ``(context_block, passages)`` for a generation prompt. The block
     is '' when nothing relevant is found (e.g. corpus empty) — callers append it
     unconditionally; an empty string is a harmless no-op."""
+    if not patristics_enabled():
+        return "", []
     passages = await patristic_passages(query, k=k)
     return format_block(passages), passages

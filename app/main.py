@@ -644,10 +644,15 @@ async def material_page(file_id: str, request: Request):
         return RedirectResponse("/dashboard")
     name, ctype, off, code, title, chunks, estatus = res.result_set[0]
     ctype = ctype or ""
+    import os as _os
     doc = {"file_id": file_id, "name": name, "content_type": ctype,
            "is_pdf": ("pdf" in ctype.lower() or (name or "").lower().endswith(".pdf")),
            "offering_id": off, "course_code": code, "course_title": title,
-           "chunk_count": chunks, "embed_status": estatus}
+           "chunk_count": chunks, "embed_status": estatus,
+           # bilingual reader is for Greek/Latin sources; English-only (secular)
+           # deployments set READER_BILINGUAL=0 to drop the language probe.
+           "bilingual": _os.environ.get("READER_BILINGUAL", "1").strip().lower()
+                        not in ("0", "false", "no", "off")}
     student = {"email": email, "name": email.split("@")[0],
                "domain": email.split("@")[1] if "@" in email else ""}
     resp = templates.TemplateResponse(

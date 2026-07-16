@@ -184,10 +184,14 @@ async def _generate(state: DocChatState, config) -> dict:
     context = "\n\n".join(f"[#{p['idx']}] {p['text']}" for p in passages)
     whole = state.get("grounding") == "full-document"
     scope = ("the FULL text of" if whole else "excerpts from")
-    # HARD RULE: the shared Patristics corpus is always folded into the context.
-    # It is enrichment, not the factual source about the document.
+    # Enrichment overlay — off in secular deployments (PATRISTICS_ENABLED=0), so
+    # the assistant stays agnostic to the material.
     from app.patristics.context import patristic_overlay
     pat_block, _pat = await patristic_overlay(state.get("question") or "", k=4)
+    pat_clause = (
+        "You MAY draw on the SHARED PATRISTICS CONTEXT to connect the reading to the "
+        "Church Fathers, citing any you use with its exact label; never fabricate a "
+        "Father or quote. " if pat_block else "")
     system = (
         f"You are Accelerator, a study companion in an ongoing conversation about the "
         f"document \"{state.get('doc_name') or 'this document'}\". The numbered "
@@ -196,9 +200,8 @@ async def _generate(state: DocChatState, config) -> dict:
         f"prior conversation only to understand what the current question refers to "
         f"(e.g. 'explain that', 'why?'). When the question asks you to explain or "
         f"expand on your last answer, do so using these passages — do NOT refuse for "
-        f"lack of a new keyword. Cite document passages as [#idx]. You MAY draw on the "
-        f"SHARED PATRISTICS CONTEXT to connect the reading to the Church Fathers, "
-        f"citing any you use with its exact label; never fabricate a Father or quote. "
+        f"lack of a new keyword. Cite document passages as [#idx]. "
+        f"{pat_clause}"
         f"Only if the passages genuinely lack the answer, say so plainly. Be concise.\n\n"
         f"PASSAGES:\n{context}"
         + (f"\n\n{pat_block}" if pat_block else "")

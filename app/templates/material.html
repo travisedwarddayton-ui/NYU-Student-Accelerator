@@ -407,6 +407,7 @@ const FID = {{ doc.file_id | tojson }};
 const API_BASE = {{ (api_base or ('/api/populi/file/' ~ doc.file_id)) | tojson }};
 const IS_PDF = {{ 'true' if doc.is_pdf else 'false' }};
 const DOCNAME = {{ doc.name | tojson }};
+const BILINGUAL = {{ 'true' if doc.bilingual else 'false' }};   // off for English-only (secular) deployments
 const msgs = document.getElementById('msgs');
 const hint = document.getElementById('hint');
 const qEl = document.getElementById('q');
@@ -445,6 +446,7 @@ function fillSheet(sheet, d){
 // block. Blocks are the sheet's own top-level elements, so original and
 // English stay aligned 1:1 whatever produced the html. ──
 function initTranslate(sheet, holder){
+  if(!BILINGUAL) return;   // English-only coursework: no language probe / bilingual reader
   const blocks=[...sheet.children].filter(el=>!el.classList.contains('xen')&&(el.textContent||'').trim().length>1);
   if(!blocks.length) return;
   const sample=blocks.map(el=>el.textContent.trim()).join(' ').slice(0,700);

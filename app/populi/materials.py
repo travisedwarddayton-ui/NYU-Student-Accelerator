@@ -162,6 +162,9 @@ from app.populi.embed_materials import (  # noqa: E402
 
 
 _SENT_SPLIT = _re.compile(r"(?<=[.!?…])[”\"')\]]*\s+(?=[“\"'(\[]?[A-Z0-9])")
+# Lead sentence of a paragraph (12-180 chars, ends at sentence punctuation) —
+# emphasised as the section's "starting point" in the reflow reader.
+_LEAD_SENT = _re.compile(r"^.{12,180}?[.!?…](?=\s|$)")
 
 
 def _looks_readable(t: str) -> bool:
@@ -263,12 +266,31 @@ def _pdf_text_to_html(text: str) -> str:
         if len(line) < 60 and line[-1:] in ".!?:”\"'":
             _flush()
     _flush()
+    # "bold starting points": emphasise the opening sentence of each section's
+    # first paragraph so the reader can scan the flow of the argument at a glance.
+    marked, prev_head = [], True   # the document's very first paragraph is a start
+    for tag, t in parts:
+        if not t.strip():
+            continue
+        if tag == "h3":
+            marked.append((tag, t)); prev_head = True
+        elif tag == "p":
+            marked.append(("plead" if prev_head else "p", t)); prev_head = False
+        else:
+            marked.append((tag, t)); prev_head = False
+
     def _wrap(tag: str, t: str) -> str:
         if tag == "fn":
             return '<aside class="fn">' + _esc(t) + "</aside>"
+        if tag == "plead":
+            s = t.strip()
+            m = _LEAD_SENT.match(s)
+            if m and 0 < m.end() < len(s):
+                return "<p><strong>" + _esc(s[:m.end()]) + "</strong>" + _esc(s[m.end():]) + "</p>"
+            return "<p>" + _esc(s) + "</p>"
         return f"<{tag}>{_esc(t)}</{tag}>"
 
-    return "\n".join(_wrap(tag, t) for tag, t in parts if t.strip())
+    return "\n".join(_wrap(tag, t) for tag, t in marked)
 
 
 async def render_document(email: str, file_id: str, reader: bool = False) -> dict | None:
@@ -305,6 +327,15 @@ async def render_document(email: str, file_id: str, reader: bool = False) -> dic
 
     if "pdf" in ctype or low.endswith(".pdf") or data[:5] == b"%PDF-":
         if reader:
+            g = get_student_graph(email)
+            # Fast path: reader HTML cached on the resource (built at ingest or
+            # lazily on first open) — instant, no per-request PDF re-parse.
+            _anchor = ("MATCH (s:Student {email:$email})-[:ENROLLED_IN]->(:LMSCourse)"
+                       "-[:HAS_RESOURCE]->(r:LMSResource {lms_id:$fid}) ")
+            crow = g.query(_anchor + "RETURN r.reader_html",
+                           {"email": email, "fid": file_id}).result_set
+            if crow and crow[0][0]:
+                return {"mode": "html", "html": crow[0][0], "name": name}
             try:
                 from app.populi.embed_materials import _extract_pdf
                 # No OCR here — this is a request path. Unmappable-font PDFs
@@ -312,19 +343,20 @@ async def render_document(email: str, file_id: str, reader: bool = False) -> dic
                 # (ingestion OCRs those), else fall back to the pdf.js viewer.
                 txt = extract_pdf_footnote_aware(data) or _extract_pdf(data)
                 if len((txt or "").strip()) < 200:
-                    rows = get_student_graph(email).query(
-                        """
-                        MATCH (s:Student {email:$email})-[:ENROLLED_IN]->(:LMSCourse)
-                              -[:HAS_RESOURCE]->(r:LMSResource {lms_id:$fid})
-                              -[:HAS_CHUNK]->(c:LMSChunk)
-                        RETURN c.text ORDER BY c.idx
-                        """, {"email": email, "fid": file_id})
+                    rows = g.query(
+                        _anchor + "MATCH (r)-[:HAS_CHUNK]->(c:LMSChunk) RETURN c.text ORDER BY c.idx",
+                        {"email": email, "fid": file_id})
                     txt = "\n".join(t for (t,) in rows.result_set if t)
                     if not _looks_readable(txt):
                         txt = ""   # OCR soup — the scanned pages read better
                 if len((txt or "").strip()) >= 200:
                     html = _pdf_text_to_html(txt)
                     if html:
+                        try:   # lazy-cache so the next open is instant
+                            g.query(_anchor + "SET r.reader_html=$h",
+                                    {"email": email, "fid": file_id, "h": html})
+                        except Exception:
+                            pass
                         return {"mode": "html", "html": html, "name": name}
             except Exception as e:
                 logger.warning("[materials] pdf reader render failed for %s: %s", name, e)
