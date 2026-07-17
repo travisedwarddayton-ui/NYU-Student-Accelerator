@@ -18,9 +18,9 @@
   .crumb .sep{color:#C4C4C4}
   .crumb strong{color:#1B1B1B;font-weight:600}
   .signout{margin-left:auto;font-size:13px;color:#5B5B5B}.signout:hover{color:#C0392B}
-  /* two-column study layout: Barnabas left, text right */
+  /* two-column study layout: Accelerator left, text right */
   .wrap{flex:1;display:grid;grid-template-columns:minmax(320px,2fr) 3fr;gap:0;align-items:stretch;min-height:0}
-  /* LEFT — Barnabas panel */
+  /* LEFT — Accelerator panel */
   .coach{background:#fff;border-right:1px solid #E2E2E2;display:flex;flex-direction:column;height:calc(100vh - 60px);position:sticky;top:60px}
   .coach-head{padding:18px 22px 14px;border-bottom:1px solid #EEE}
   .coach-head .who{display:flex;align-items:center;gap:9px;font-weight:750;font-size:15px}
@@ -73,7 +73,7 @@
   <div class="wrap">
     <aside class="coach">
       <div class="coach-head">
-        <div class="who"><span class="dot"></span> Barnabas</div>
+        <div class="who"><span class="dot"></span> Accelerator</div>
         <div class="hint">Highlight any passage on the right, then choose <b>Explain</b> or <b>Translate</b>.</div>
       </div>
       <div class="stream" id="stream">
@@ -157,7 +157,7 @@ pop.querySelectorAll('button').forEach(b=> b.addEventListener('click', ()=>{
   if(b.dataset.act==='explain') explain(t); else translateSel(t);
 }));
 
-/* ---- Barnabas stream ---- */
+/* ---- Accelerator stream ---- */
 const stream = document.getElementById('stream');
 function clearEmpty(){ const e = stream.querySelector('.coach-empty'); if(e) e.remove(); }
 function addQ(label, text){
@@ -168,7 +168,7 @@ function addQ(label, text){
 }
 function addPending(cls){
   const d=document.createElement('div'); d.className='msg '+cls;
-  d.innerHTML=`<div class="lbl">${cls==='en'?'English':'Barnabas'}</div><div class="thinking"><i></i><i></i><i></i></div>`;
+  d.innerHTML=`<div class="lbl">${cls==='en'?'English':'Accelerator'}</div><div class="thinking"><i></i><i></i><i></i></div>`;
   stream.appendChild(d); stream.scrollTop=stream.scrollHeight; return d;
 }
 
@@ -181,9 +181,9 @@ async function explain(text){
       body:JSON.stringify({passage:text, work_title:WORK.title, father:WORK.father})});
     const j = await r.json();
     box.innerHTML = r.ok
-      ? `<div class="lbl">Barnabas</div>${paras(j.answer)}`
-      : `<div class="lbl">Barnabas</div><p>${r.status===503?'The study assistant is busy — try again in a moment.':'Sorry, I could not explain that just now.'}</p>`;
-  }catch(e){ box.innerHTML = `<div class="lbl">Barnabas</div><p>Connection lost — try again.</p>`; }
+      ? `<div class="lbl">Accelerator</div>${paras(j.answer)}`
+      : `<div class="lbl">Accelerator</div><p>${r.status===503?'The study assistant is busy — try again in a moment.':'Sorry, I could not explain that just now.'}</p>`;
+  }catch(e){ box.innerHTML = `<div class="lbl">Accelerator</div><p>Connection lost — try again.</p>`; }
   stream.scrollTop=stream.scrollHeight;
 }
 async function translateSel(text){

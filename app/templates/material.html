@@ -858,7 +858,7 @@ async function ask(){
     '<button data-k="explain"><span class="mi">✦</span>Explain this</button>'+
     '<button data-k="define"><span class="mi">◈</span>Define the terms</button>'+
     '<button data-k="simplify"><span class="mi">↓</span>Say it simpler</button>'+
-    '<button data-k="fathers"><span class="mi">✝</span>How the Fathers read this</button>'+
+    '<button data-k="fathers"><span class="mi">🎓</span>How scholars read this</button>'+
     '<button data-k="ask"><span class="mi">⌕</span>Ask about this…</button>'+
     '<div class="sep"></div>'+
     '<button data-k="copy"><span class="mi">⧉</span>Copy</button>';
@@ -911,7 +911,7 @@ async function ask(){
     explain: s=>`Explain this passage from the document plainly and pedagogically, then give a concrete example. Ground it in the document:\n\n"${s}"`,
     define:  s=>`Define the key terms, names, and any Greek/Latin words in this passage, grounded in the document:\n\n"${s}"`,
     simplify:s=>`Rephrase this passage in simpler, clearer language without losing its meaning:\n\n"${s}"`,
-    fathers: s=>`How do the Church Fathers and the theological tradition illuminate this passage? Ground your answer and cite the sources:\n\n"${s}"`,
+    fathers: s=>`How do scholars and the critical tradition illuminate this passage? Ground your answer and cite the sources:\n\n"${s}"`,
   };
   menu.addEventListener('click',e=>{
     const b=e.target.closest('button'); if(!b) return;
