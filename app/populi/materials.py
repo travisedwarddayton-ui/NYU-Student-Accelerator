@@ -158,7 +158,8 @@ def _sanitize_html(html: str) -> str:
 # footnote-aware PDF machinery is shared with ingestion — one implementation
 # (app/populi/embed_materials.py) feeds both the reader and the chunk store
 from app.populi.embed_materials import (  # noqa: E402
-    _FN_END, _FN_START, _split_notes, extract_pdf_footnote_aware)
+    _BR_MARK, _FN_END, _FN_START, _HD_MARK, COHERENT_MIN, _split_notes,
+    extract_pdf_footnote_aware, text_coherence)
 
 
 _SENT_SPLIT = _re.compile(r"(?<=[.!?…])[”\"')\]]*\s+(?=[“\"'(\[]?[A-Z0-9])")
@@ -213,10 +214,13 @@ def _pdf_text_to_html(text: str) -> str:
     hard-wrapped lines are merged; blank lines and short sentence-final lines
     end a paragraph. A heading-looking line at a paragraph boundary becomes an
     <h3> — without this, section titles collapse into the body text and the
-    document reads as one undifferentiated wall. Sentinel-wrapped footnote
-    blocks (from extract_pdf_footnote_aware) are held until the paragraph they
-    interrupted completes, then emitted as <aside> notes after it.
-    Escaped — safe to inject."""
+    document reads as one undifferentiated wall. Layout marks from
+    extract_pdf_footnote_aware(marks=True) override the text heuristics:
+    _HD_MARK lines become headings outright, and runs of _BR_MARK lines
+    (TOC entries, verse, title pages) keep their line breaks as one display
+    block instead of merging into run-on prose. Sentinel-wrapped footnote
+    blocks are held until the paragraph they interrupted completes, then
+    emitted as <aside> notes after it. Escaped — safe to inject."""
     text = (text or "").replace("\r\n", "\n")
     # gutenberg-style sources blank-separate EVERY hard-wrapped line — those
     # blanks are line breaks, not paragraph breaks; collapse them so the
@@ -224,7 +228,7 @@ def _pdf_text_to_html(text: str) -> str:
     all_lines = text.split("\n")
     if len(all_lines) > 20 and sum(1 for l in all_lines if not l.strip()) >= 0.35 * len(all_lines):
         text = _re.sub(r"\n\s*\n", "\n", text)
-    parts, cur, pending = [], [], []
+    parts, cur, pending, disp = [], [], [], []
 
     def _drain():
         parts.extend(("fn", n) for n in pending)
@@ -235,6 +239,11 @@ def _pdf_text_to_html(text: str) -> str:
             parts.extend(("p", piece) for piece in _split_long(" ".join(cur)))
             cur.clear()
         _drain()
+
+    def _flush_disp():
+        if disp:
+            parts.append(("pbr", "\n".join(disp)))
+            disp.clear()
 
     in_fn, fn_lines = False, []
     for raw in text.split("\n"):
@@ -251,8 +260,20 @@ def _pdf_text_to_html(text: str) -> str:
         if in_fn:
             fn_lines.append(line)
             continue
+        hd = line.startswith(_HD_MARK)
+        if hd:
+            line = line[len(_HD_MARK):].strip()
+        br = line.endswith(_BR_MARK)
+        if br:
+            line = line[:-len(_BR_MARK)].rstrip()
         if not line:
             _flush()
+            _flush_disp()
+            continue
+        if hd:
+            _flush()
+            _flush_disp()
+            parts.append(("h3", line))
             continue
         # numbered/Chapter-style headings end the open paragraph even
         # mid-flow (sources separate them with dashes, not blank lines);
@@ -260,12 +281,22 @@ def _pdf_text_to_html(text: str) -> str:
         # they are usually just an emphasized wrapped fragment
         if _looks_heading(line) and (not cur or _HEADING_NUM.match(line)):
             _flush()
+            _flush_disp()
             parts.append(("h3", line))
             continue
+        # a marked line-end with no paragraph mid-flight is display text
+        # (TOC entry, verse line, title-page line) — keep its line break;
+        # mid-paragraph it simply ends the paragraph like short punctuated
+        # lines always have
+        if br and not cur:
+            disp.append(line)
+            continue
+        _flush_disp()
         cur.append(line)
-        if len(line) < 60 and line[-1:] in ".!?:”\"'":
+        if br or (len(line) < 60 and line[-1:] in ".!?:”\"'"):
             _flush()
     _flush()
+    _flush_disp()
     # "bold starting points": emphasise the opening sentence of each section's
     # first paragraph so the reader can scan the flow of the argument at a glance.
     marked, prev_head = [], True   # the document's very first paragraph is a start
@@ -282,6 +313,8 @@ def _pdf_text_to_html(text: str) -> str:
     def _wrap(tag: str, t: str) -> str:
         if tag == "fn":
             return '<aside class="fn">' + _esc(t) + "</aside>"
+        if tag == "pbr":
+            return "<p>" + "<br>".join(_esc(s) for s in t.split("\n")) + "</p>"
         if tag == "plead":
             s = t.strip()
             m = _LEAD_SENT.match(s)
@@ -341,13 +374,13 @@ async def render_document(email: str, file_id: str, reader: bool = False) -> dic
                 # No OCR here — this is a request path. Unmappable-font PDFs
                 # return "" and we reflow from the stored chunks instead
                 # (ingestion OCRs those), else fall back to the pdf.js viewer.
-                txt = extract_pdf_footnote_aware(data) or _extract_pdf(data)
-                if len((txt or "").strip()) < 200:
+                txt = extract_pdf_footnote_aware(data, marks=True) or _extract_pdf(data)
+                if len((txt or "").strip()) < 200 or text_coherence(txt) < COHERENT_MIN:
                     rows = g.query(
                         _anchor + "MATCH (r)-[:HAS_CHUNK]->(c:LMSChunk) RETURN c.text ORDER BY c.idx",
                         {"email": email, "fid": file_id})
                     txt = "\n".join(t for (t,) in rows.result_set if t)
-                    if not _looks_readable(txt):
+                    if not _looks_readable(txt) or text_coherence(txt) < COHERENT_MIN:
                         txt = ""   # OCR soup — the scanned pages read better
                 if len((txt or "").strip()) >= 200:
                     html = _pdf_text_to_html(txt)

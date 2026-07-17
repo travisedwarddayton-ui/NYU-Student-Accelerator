@@ -136,6 +136,56 @@ def _text_garbage(text: str) -> bool:
     return bad > 0.05 * len(text)
 
 
+# A corrupt embedded OCR layer (common in scanned books) extracts as REAL
+# letters that _text_garbage cannot flag: words with dropped glyphs
+# ("dis lacemen" for "displacement"), stray letter fragments, foreign-script
+# noise. Score windows of text for prose-intactness; the reader and the
+# ingest ladder refuse to reflow a low-scoring layer — the scan itself (or
+# our own confidence-filtered OCR) reads better.
+COHERENT_MIN = 0.90
+_WORD_RE = re.compile(r"[^\W\d_]+")
+_MIXED_CAP = re.compile(r"[a-z][A-Z]")
+_VOWEL = re.compile(r"[aeiouyAEIOUYÀ-ſ]")
+
+
+def _window_score(t: str) -> tuple[int, int]:
+    words = _WORD_RE.findall(t)
+    bad = 0
+    for w in words:
+        if any(ord(c) > 0x24F for c in w):            # non-Latin glyph noise
+            bad += 1
+        elif len(w) == 1 and w.lower() not in "aio":  # stray letter fragment
+            bad += 1
+        elif _MIXED_CAP.search(w):                    # "cculturaLvalue"
+            bad += 1
+        elif len(w) > 3 and not w.isupper() and not _VOWEL.search(w):
+            bad += 1    # vowelless pseudo-word (all-caps = acronym/furniture,
+                        # e.g. Folger's FTLN line numbers — not junk)
+    return bad, len(words)
+
+
+def text_coherence(text: str) -> float:
+    """Share of the text living in ~500-char windows that read as intact
+    prose (1.0 = clean). Windowed so a few mangled scan pages cannot hide
+    inside an otherwise-clean book-length average."""
+    t = (text or "")
+    for m in (_FN_START, _FN_END, _HD_MARK, _BR_MARK):
+        t = t.replace(m, " ")
+    if not t.strip():
+        return 1.0
+    win = 500
+    good_w = tot_w = 0
+    for i in range(0, len(t), win):
+        w = t[i:i + win]
+        bad, n = _window_score(w)
+        if n < 8:
+            continue
+        tot_w += len(w)
+        if bad / n <= 0.08:
+            good_w += len(w)
+    return good_w / tot_w if tot_w else 1.0
+
+
 def _ocr_pdf(data: bytes) -> str:
     """Rasterize with PyMuPDF and OCR with tesseract. Slow (seconds per
     page, CPU) — ingestion-time only, never in a request path.
@@ -212,7 +262,7 @@ def _extract_pdf(data: bytes, *, ocr: bool = False) -> str:
         # prose is >1000 chars, so far under ~25/page means image-only
         return len(t.strip()) < max(200, 25 * n_pages)
 
-    if not _text_garbage(text) and not _too_thin(text):
+    if not _text_garbage(text) and not _too_thin(text) and text_coherence(text) >= COHERENT_MIN:
         # readable text layer → try the footnote-aware upgrade so page-bottom
         # citations never splice mid-sentence into chunks; falls back to the
         # plain text untouched when layout is unreadable or footnote-free
@@ -226,7 +276,8 @@ def _extract_pdf(data: bytes, *, ocr: bool = False) -> str:
         import fitz  # PyMuPDF
         doc = fitz.open(stream=data, filetype="pdf")
         retext = "\n".join(pg.get_text() for pg in doc)
-        if retext.strip() and not _text_garbage(retext) and not _too_thin(retext):
+        if retext.strip() and not _text_garbage(retext) and not _too_thin(retext) \
+                and text_coherence(retext) >= COHERENT_MIN:
             return retext
     except Exception as e:
         logger.warning("[populi embed] pymupdf fallback failed: %s", e)
@@ -254,15 +305,26 @@ def _extract_pdf(data: bytes, *, ocr: bool = False) -> str:
 _FN_START = "\x02FN\x02"
 _FN_END = "\x03FN\x03"
 _NOTE_NUM = re.compile(r"^\d{1,3}[\s.)]")
+# Layout marks (reader path only, marks=True): the reflow cannot tell a
+# title-case chapter heading or a TOC entry from hard-wrapped prose by text
+# alone, so the extractor — which CAN see type size, weight and line extent —
+# marks them: _HD_MARK prefixes a heading line; _BR_MARK suffixes a line
+# whose type visibly stops short of the column edge (TOC entry, verse,
+# title-page line) and must not be merged into the following line.
+_HD_MARK = "\x02HD\x02"
+_BR_MARK = "\x02BR\x02"
+_BOLD_FONT = re.compile(r"bold|black|heavy|semib", re.I)
 
 
-def _page_body_and_footnotes(page, prev_had_fns: bool) -> tuple[list[str], list[str]] | None:
+def _page_body_and_footnotes(page, prev_had_fns: bool) -> tuple[list[dict], list[str]] | None:
     """Split one pdfplumber page into (body_lines, footnote_lines).
 
-    Footnotes are the trailing block of clearly-smaller-font lines in the
-    bottom half of the page. Conservative: when unsure, everything stays
-    body. None = can't read the page's layout at all (caller falls back to
-    plain extraction)."""
+    Body lines carry their layout facts ({t,size,bold,x0,x1}) so the caller
+    can mark headings and intentional line ends for the reader; footnote
+    lines stay plain text. Footnotes are the trailing block of
+    clearly-smaller-font lines in the bottom half of the page. Conservative:
+    when unsure, everything stays body. None = can't read the page's layout
+    at all (caller falls back to plain extraction)."""
     from collections import Counter
 
     try:
@@ -277,35 +339,44 @@ def _page_body_and_footnotes(page, prev_had_fns: bool) -> tuple[list[str], list[
         for ch in ln.get("chars") or []:
             if ch.get("size"):
                 sizes[round(ch["size"] * 2) / 2] += 1
+
+    def _info(ln) -> dict:
+        chars = ln.get("chars") or []
+        cs = sorted(c.get("size") or 0 for c in chars)
+        bold = sum(1 for c in chars if _BOLD_FONT.search(c.get("fontname") or ""))
+        return {"t": ln.get("text") or "", "size": cs[len(cs) // 2] if cs else None,
+                "bold": bold / len(chars) if chars else 0.0,
+                "x0": ln.get("x0"), "x1": ln.get("x1")}
+
+    infos = [_info(l) for l in lines]
     if not sizes:
-        return [l["text"] for l in lines], []
+        return infos, []
     body_size = max(sizes.items(), key=lambda kv: kv[1])[0]
 
-    def _line_size(ln) -> float:
-        cs = sorted(c.get("size") or 0 for c in (ln.get("chars") or []))
-        return cs[len(cs) // 2] if cs else body_size
+    def _line_size(k: int) -> float:
+        s = infos[k]["size"]
+        return s if s is not None else body_size
 
     half = (page.height or 0) * 0.5
     # a page number can sit BELOW the footnotes at ANY size (seen live:
     # body-size folios under 9pt notes) — skip that furniture first so it
     # can't mask the footnote block from the bottom-up walk
-    j = len(lines)
-    while j > 0 and re.fullmatch(r"\d{1,4}", (lines[j - 1].get("text") or "").strip()) \
+    j = len(infos)
+    while j > 0 and re.fullmatch(r"\d{1,4}", (infos[j - 1]["t"] or "").strip()) \
             and (lines[j - 1].get("top") or 0) >= half:
         j -= 1
     i = j
-    while i > 0 and _line_size(lines[i - 1]) <= body_size - 0.9 \
+    while i > 0 and _line_size(i - 1) <= body_size - 0.9 \
             and (lines[i - 1].get("top") or 0) >= half:
         i -= 1
-    body = [l["text"] for l in lines[:i]]
-    fns = [l["text"] for l in lines[i:j]]
-    trailing = [l["text"] for l in lines[j:]]   # the skipped page-number lines
+    body, fns_rich, trailing = infos[:i], infos[i:j], infos[j:]
+    fns = [d["t"] for d in fns_rich]
     # the block must LOOK like footnotes: numbered or symbol-marked first
     # line, or an unnumbered continuation of footnotes that started on the
     # previous page
     first = fns[0].strip() if fns else ""
     if fns and not (_NOTE_NUM.match(first) or first[:1] in "*†‡" or prev_had_fns):
-        body, fns = body + fns, []
+        body, fns = body + fns_rich, []
     if fns:
         return body, fns          # confident lift → the folio lines are page
                                   # numbers; drop them like in-block ones
@@ -319,17 +390,23 @@ def _head_key(t: str) -> str:
     return re.sub(r"\s+", " ", t)
 
 
-def extract_pdf_footnote_aware(data: bytes) -> str | None:
+def extract_pdf_footnote_aware(data: bytes, marks: bool = False) -> str | None:
     """Sentinel-wrapped extraction: body lines flow page-to-page; each page's
     footnote block sits between _FN_START/_FN_END lines, and running heads
     (journal/chapter titles + folios repeating at the top of pages) are
     stripped — they are page furniture, and inline they splice into prose or
     masquerade as section headings. Returns None when the layout is unusable
     or there is nothing to fix (callers fall back to plain extraction —
-    behaviour then identical to before)."""
+    behaviour then identical to before).
+
+    marks=True (reader path only — ingestion must never see marks): heading
+    lines (clearly-larger or fully-bold type) get an _HD_MARK prefix, and
+    lines whose type stops well short of the column's right edge get a
+    trailing _BR_MARK — the reflow uses these to keep chapter titles, TOC
+    entries and verse from merging into run-on prose."""
     try:
         import pdfplumber
-        pages: list[tuple[list[str], list[str]]] = []
+        pages: list[tuple[list[dict], list[str]]] = []
         with pdfplumber.open(BytesIO(data)) as pdf:
             prev_had = False
             for pg in pdf.pages:
@@ -345,32 +422,79 @@ def extract_pdf_footnote_aware(data: bytes) -> str | None:
         keys: Counter = Counter()
         digit_first = 0
         for body, _ in pages:
-            for t in body[:2]:
-                k = _head_key(t)
+            for li in body[:2]:
+                k = _head_key(li["t"])
                 if len(k) >= 4:
                     keys[k] += 1
-            if any(re.fullmatch(r"\d{1,4}", (t or "").strip()) for t in body[:2]):
+            if any(re.fullmatch(r"\d{1,4}", (li["t"] or "").strip()) for li in body[:2]):
                 digit_first += 1
         min_rep = max(4, len(pages) // 3)
         heads = {k for k, c in keys.items() if c >= min_rep}
         strip_digits = digit_first >= min_rep
+
+        # doc-wide type stats: the body size is the length-weighted modal line
+        # size (per-PAGE modes lie on TOC/title pages, where no prose exists);
+        # the column's right edge is where body-size lines typically end
+        size_w: Counter = Counter()
+        bold_w = total_w = 0
+        for body, _ in pages:
+            for li in body:
+                if li["size"]:
+                    size_w[round(li["size"] * 2) / 2] += len(li["t"])
+                total_w += len(li["t"])
+                if li["bold"] >= 0.9:
+                    bold_w += len(li["t"])
+        doc_body = max(size_w.items(), key=lambda kv: kv[1])[0] if size_w else None
+        mostly_bold = total_w and bold_w / total_w > 0.4
+        x1s = sorted(li["x1"] for body, _ in pages for li in body
+                     if li["x1"] and li["size"] and doc_body
+                     and abs(li["size"] - doc_body) < 0.9)
+        x0s = sorted(li["x0"] for body, _ in pages for li in body if li["x0"] is not None)
+        right = x1s[int(0.9 * (len(x1s) - 1))] if x1s else None
+        left = x0s[int(0.1 * (len(x0s) - 1))] if x0s else None
+        short_cut = None
+        if right is not None and left is not None and right - left > 150:
+            short_cut = right - max(0.22 * (right - left), 60)
+
+        def _mark(li: dict) -> str:
+            t = li["t"]
+            st = t.strip()
+            if not marks or not st:
+                return t
+            s = li["size"]
+            letters = sum(c.isalpha() for c in st)
+            if (doc_body and s and 3 <= len(st) <= 90 and letters >= 3
+                    and st[-1:] not in ".,;"
+                    and (s >= doc_body + 1.4
+                         or (not mostly_bold and li["bold"] >= 0.9
+                             and s >= doc_body - 0.2))):
+                return _HD_MARK + t
+            if short_cut is not None and li["x1"] and li["x1"] < short_cut:
+                return t + _BR_MARK
+            return t
+
         out: list[str] = []
         any_fns = False
         stripped_heads = False
+        any_marks = False
         for body, fns in pages:
             i = 0
             while i < min(2, len(body)):
-                t = body[i].strip()
+                t = body[i]["t"].strip()
                 if (strip_digits and re.fullmatch(r"\d{1,4}", t)) or _head_key(t) in heads:
                     i += 1
                     stripped_heads = True
                     continue
                 break
-            out.extend(body[i:])
+            for li in body[i:]:
+                m = _mark(li)
+                if m is not li["t"]:
+                    any_marks = True
+                out.append(m)
             if fns:
                 any_fns = True
                 out.extend([_FN_START, *fns, _FN_END])
-        if not any_fns and not stripped_heads:
+        if not any_fns and not stripped_heads and not any_marks:
             return None
         text = "\n".join(out)
         if not text.strip() or _text_garbage(text):
