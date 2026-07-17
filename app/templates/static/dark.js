@@ -1,6 +1,7 @@
 /* Accelerator dark mode (v1) — universal inversion with media re-inversion.
    One include per page: <script src="/static/dark.js" defer></script>.
-   Persists in localStorage('ap-theme'); defaults to the OS preference.
+   Persists in localStorage('ap-theme'); defaults to LIGHT (the NYU-violet
+   design system is light-first) — dark only when the visitor opted in.
    v1 note: root-filter inversion is the pragmatic whole-app approach (the
    design system hardcodes light hexes across ~10 templates); photos, video,
    canvases and iframes are re-inverted so they render true. */
@@ -30,8 +31,7 @@
   }
   var saved = null;
   try { saved = localStorage.getItem(KEY); } catch (e) {}
-  apply(saved ? saved === 'dark'
-              : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches));
+  apply(saved === 'dark');
 
   function mount() {
     if (document.getElementById('ap-darkbtn') || !document.body) return;
