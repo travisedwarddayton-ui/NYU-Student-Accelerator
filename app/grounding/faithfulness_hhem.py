@@ -6,8 +6,10 @@ size-bound — a tiny specialised model matches GPT-4o-class detectors — even 
 *generating* faithfulness is. So we layer this cheap, independent check on top of the
 Coach's LLM self-judge to catch grounded-hallucinations the generator misses.
 
-Runs on CPU (~84ms/call, forced off the GPU which the generation model fills), loads
-once, and is FAIL-OPEN: any error returns None so the existing LLM judge stays the
+Runs on GPU (HARD RULE: no CPU torch inference — the windowed scorer's dozens of
+forward passes per answer saturated every host core when this ran on CPU). vLLM's
+gpu-memory-utilization is sized to leave headroom for it. Loads once, and is
+FAIL-OPEN: no CUDA or any error returns None so the existing LLM judge stays the
 sole gate. It only ever makes the gate *stricter*, never blocks on its own failure.
 """
 from __future__ import annotations
@@ -25,14 +27,18 @@ _LOAD_FAILED = False
 
 
 def _load_sync():
+    import torch
     from transformers import AutoModelForSequenceClassification
+    if not torch.cuda.is_available():
+        # HARD RULE: torch inference is GPU-only. A CPU fallback here once ate
+        # every host core; without CUDA the gate stays off (fail-open).
+        raise RuntimeError("CUDA unavailable — refusing CPU inference, gate disabled")
     m = AutoModelForSequenceClassification.from_pretrained(
         settings.hhem_model, trust_remote_code=True)
     m.eval()
-    try:
-        m.to("cpu")               # never touch the GPU (the generation model owns it)
-    except Exception:
-        pass
+    # bf16 (not fp16 — T5 overflows in fp16): halves the footprint to ~220MB of
+    # weights so the gate + CUDA context stay well inside vLLM's leftover VRAM.
+    m.to(device="cuda", dtype=torch.bfloat16)
     return m
 
 
@@ -44,7 +50,7 @@ async def _ensure():
         if _MODEL is None and not _LOAD_FAILED:
             try:
                 _MODEL = await asyncio.to_thread(_load_sync)
-                logger.info("[hhem] faithfulness gate loaded (CPU, %s)", settings.hhem_model)
+                logger.info("[hhem] faithfulness gate loaded (GPU, %s)", settings.hhem_model)
             except Exception as e:
                 _LOAD_FAILED = True
                 logger.warning("[hhem] load failed — gate disabled (fail-open): %s", e)
@@ -86,8 +92,12 @@ def _score_windowed(model, context: str, answer: str) -> float:
         # windows — 4× fewer pairs, same verdicts (a supporting premise
         # shares vocabulary with the sentence it supports)
         ranked = sorted(wins, key=lambda w: _overlap(w, sent), reverse=True)[:6]
-        scores = model.predict([(w, sent) for w in ranked])
-        per_sent.append(float(max(scores)))
+        # chunks of 3: full 6-pair batches spike activation memory past the slim
+        # VRAM the gate lives in beside the generation model
+        scores = []
+        for i in range(0, len(ranked), 3):
+            scores.extend(model.predict([(w, sent) for w in ranked[i:i + 3]]))
+        per_sent.append(max(float(s) for s in scores))
     return float(sum(per_sent) / len(per_sent))
 
 
