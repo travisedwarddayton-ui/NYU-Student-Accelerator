@@ -6,55 +6,47 @@ size-bound — a tiny specialised model matches GPT-4o-class detectors — even 
 *generating* faithfulness is. So we layer this cheap, independent check on top of the
 Coach's LLM self-judge to catch grounded-hallucinations the generator misses.
 
-Runs on GPU (HARD RULE: no CPU torch inference — the windowed scorer's dozens of
-forward passes per answer saturated every host core when this ran on CPU). vLLM's
-gpu-memory-utilization is sized to leave headroom for it. Loads once, and is
-FAIL-OPEN: no CUDA or any error returns None so the existing LLM judge stays the
-sole gate. It only ever makes the gate *stricter*, never blocks on its own failure.
+Scoring is delegated to the shared `hhem-gate` GPU service (HHEM_URL, default
+http://hhem-gate:8012) — one CUDA resident for all apps on the box, because the
+card can't fit a per-process copy beside vLLM, and CPU torch inference is banned
+outright (HARD RULE: the windowed scorer's dozens of forward passes per answer
+saturated every host core when it ran in-process on CPU). The windowing logic
+lives here; the service just scores (premise, hypothesis) pairs.
+
+FAIL-OPEN: the service being down or erroring returns None so the existing LLM
+judge stays the sole gate. It only ever makes the gate *stricter*, never blocks
+on its own failure. After a failure the gate stays quiet for a cooldown instead
+of hammering a dead service on every answer.
 """
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
+import os
+import time
+import urllib.request
 
 from app.config import settings
 
 logger = logging.getLogger(__name__)
 
-_MODEL = None
-_LOCK = asyncio.Lock()
-_LOAD_FAILED = False
+_HHEM_URL = os.environ.get("HHEM_URL", "http://hhem-gate:8012")
+_TIMEOUT_S = 20
+_FAIL_COOLDOWN_S = 60
+_last_failure = 0.0
 
 
-def _load_sync():
-    import torch
-    from transformers import AutoModelForSequenceClassification
-    if not torch.cuda.is_available():
-        # HARD RULE: torch inference is GPU-only. A CPU fallback here once ate
-        # every host core; without CUDA the gate stays off (fail-open).
-        raise RuntimeError("CUDA unavailable — refusing CPU inference, gate disabled")
-    m = AutoModelForSequenceClassification.from_pretrained(
-        settings.hhem_model, trust_remote_code=True)
-    m.eval()
-    # bf16 (not fp16 — T5 overflows in fp16): halves the footprint to ~220MB of
-    # weights so the gate + CUDA context stay well inside vLLM's leftover VRAM.
-    m.to(device="cuda", dtype=torch.bfloat16)
-    return m
-
-
-async def _ensure():
-    global _MODEL, _LOAD_FAILED
-    if _MODEL is not None or _LOAD_FAILED:
-        return _MODEL
-    async with _LOCK:
-        if _MODEL is None and not _LOAD_FAILED:
-            try:
-                _MODEL = await asyncio.to_thread(_load_sync)
-                logger.info("[hhem] faithfulness gate loaded (GPU, %s)", settings.hhem_model)
-            except Exception as e:
-                _LOAD_FAILED = True
-                logger.warning("[hhem] load failed — gate disabled (fail-open): %s", e)
-    return _MODEL
+def _score_pairs(pairs: list[tuple[str, str]]) -> list[float]:
+    """POST pairs to the shared scorer; raises on any transport/service error."""
+    req = urllib.request.Request(
+        _HHEM_URL.rstrip("/") + "/score",
+        data=json.dumps({"pairs": pairs}).encode(),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=_TIMEOUT_S) as resp:
+        return [float(s) for s in json.loads(resp.read())["scores"]]
 
 
 # HHEM-2.1's effective premise window is 512 tokens (~2000 chars). Feeding a
@@ -75,12 +67,13 @@ def _windows(context: str) -> list[str]:
     return out[:24]   # cost ceiling: 24 windows × sentences
 
 
-def _score_windowed(model, context: str, answer: str) -> float:
+def _score_windowed(context: str, answer: str) -> float:
     import re as _re
     wins = _windows(context)
     sents = [x.strip() for x in _re.split(r"(?<=[.!?])\s+", answer) if len(x.strip()) > 25]
     if not wins or not sents:
-        return _score_sync(model, context, answer)
+        return _score_pairs([(context, answer)])[0]
+
     def _overlap(win: str, sent: str) -> int:
         sw = set(w for w in sent.lower().split() if len(w) > 3)
         lw = win.lower()
@@ -92,25 +85,15 @@ def _score_windowed(model, context: str, answer: str) -> float:
         # windows — 4× fewer pairs, same verdicts (a supporting premise
         # shares vocabulary with the sentence it supports)
         ranked = sorted(wins, key=lambda w: _overlap(w, sent), reverse=True)[:6]
-        # chunks of 3: full 6-pair batches spike activation memory past the slim
-        # VRAM the gate lives in beside the generation model
-        scores = []
-        for i in range(0, len(ranked), 3):
-            scores.extend(model.predict([(w, sent) for w in ranked[i:i + 3]]))
-        per_sent.append(max(float(s) for s in scores))
+        scores = _score_pairs([(w, sent) for w in ranked])
+        per_sent.append(max(scores))
     return float(sum(per_sent) / len(per_sent))
-
-
-def _score_sync(model, context: str, answer: str) -> float:
-    import torch
-    with torch.no_grad():
-        scores = model.predict([(context, answer)])
-    return float(scores[0])
 
 
 async def score_faithfulness(context: str, answer: str) -> float | None:
     """Consistency of ``answer`` given ``context`` in [0,1], or None if the gate is
     disabled / not applicable / errored (fail-open — caller keeps the LLM verdict)."""
+    global _last_failure
     if not settings.hhem_gate_enabled:
         logger.info("[hhem] skip: gate disabled")
         return None
@@ -119,12 +102,13 @@ async def score_faithfulness(context: str, answer: str) -> float | None:
     if len(answer) < 20 or not context:        # too little to judge meaningfully
         logger.info("[hhem] skip: too little to judge (ans=%d ctx=%d)", len(answer), len(context))
         return None
-    model = await _ensure()
-    if model is None:
-        logger.info("[hhem] skip: model unavailable (load_failed=%s)", _LOAD_FAILED)
+    if time.monotonic() - _last_failure < _FAIL_COOLDOWN_S:
+        logger.info("[hhem] skip: scorer in failure cooldown")
         return None
     try:
-        return await asyncio.to_thread(_score_windowed, model, context[:24000], answer[:4000])
+        return await asyncio.to_thread(_score_windowed, context[:24000], answer[:4000])
     except Exception as e:
-        logger.warning("[hhem] scoring failed (fail-open): %s", e)
+        _last_failure = time.monotonic()
+        logger.warning("[hhem] scoring failed (fail-open, %ds cooldown): %s",
+                       _FAIL_COOLDOWN_S, e)
         return None
