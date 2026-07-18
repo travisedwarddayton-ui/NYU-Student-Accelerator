@@ -41,7 +41,9 @@ def normalise(q: str) -> str:
 
 
 def make_key(email: str, source_keys: list[str], question: str) -> str:
-    sig = f"{email}|{','.join(sorted(source_keys))}|{normalise(question)}"
+    # v2: intent routing landed — planning-shaped questions used to be cached
+    # with chunk-grounded answers; the namespace bump retires those entries.
+    sig = f"v2|{email}|{','.join(sorted(source_keys))}|{normalise(question)}"
     return hashlib.sha256(sig.encode("utf-8")).hexdigest()
 
 

@@ -29,6 +29,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from datetime import datetime, timezone
 from typing import Any, TypedDict
 
 from langgraph.graph import END, StateGraph
@@ -57,6 +58,9 @@ class CoachState(TypedDict, total=False):
     # resolved config
     sources: list[dict]            # [{key,label,kind,graph_name,tradition}]
     traditions: list[dict]         # [{id,label}] — active corpus traditions, ordered
+    # intent routing
+    intent: str                    # 'planning' (assignment record) | 'content' (retrieval)
+    plan_facts: list[dict]         # structured rows behind the planning context block
     # retrieval
     student_context: str
     corpus_context: str
@@ -149,6 +153,139 @@ def _score_lexical(question: str, chunks: list[dict], top_k: int) -> list[dict]:
     scored.sort(key=lambda x: x["score"], reverse=True)
     top = [t for t in scored[:top_k] if t["score"] > 0] or scored[:top_k]
     return top
+
+
+async def classify_intent(state: CoachState) -> dict:
+    """Agentic intent triage — the LLM decides, no keyword rules (core
+    principle: every intelligent decision is an agent's, not date math or
+    string matching).
+
+      planning — the student asks WHAT work to do: what's next / due /
+                 how to prioritise across assignments. Answered from the
+                 assignment MASTER RECORD, not chunk retrieval.
+      content  — the student asks about ideas, readings, concepts, or
+                 help understanding/writing material. Existing path.
+
+    Fails open to 'content' (the pre-routing behaviour) if Qwen is away."""
+    question = state.get("question") or ""
+    recent = "\n".join(
+        f"{h.get('role')}: {(h.get('content') or '')[:200]}"
+        for h in (state.get("history") or [])[-2:]
+        if h.get("role") in ("user", "assistant"))
+    try:
+        bundle = await qwen_chat_json([
+            {"role": "system", "content": (
+                "/no_think You classify ONE student question for a study "
+                "coach.\n"
+                "planning = asks what work to do or when: next/upcoming "
+                "assignments, due dates, deadlines, workload, what to focus "
+                "on or prioritise across their courses.\n"
+                "content = asks to understand, discuss, or write about "
+                "course material, readings, concepts, or theology — even if "
+                "an assignment is mentioned as the occasion.\n"
+                'Output ONLY {"intent": "planning"} or {"intent": "content"}.')},
+            {"role": "user", "content": (
+                (f"Recent turns:\n{recent}\n\n" if recent else "")
+                + f"Question: {question}")},
+        ], max_tokens=60, temperature=0.0)
+        intent = str((bundle or {}).get("intent") or "").strip().lower()
+    except QwenError as e:
+        logger.warning("[coach] intent classify unavailable, defaulting to content: %s", e)
+        intent = "content"
+    return {"intent": intent if intent == "planning" else "content"}
+
+
+def route_after_classify(state: CoachState) -> str:
+    return "load_plan_facts" if state.get("intent") == "planning" else "retrieve"
+
+
+async def load_plan_facts(state: CoachState) -> dict:
+    """Planning branch — ground the answer in the assignment MASTER RECORD
+    (:LMSAssignment via the Populi assignments-index crawl / LMS crawler),
+    not chunk retrieval. The record block IS the faithfulness context, so
+    every date/points claim in the answer has a literal premise for the
+    HHEM gate — no gate bypass.
+
+    Field names differ between writers (Populi: points/due_window/
+    weight_pct/deliverable_kind/description_clean; agents crawler:
+    points_possible/submission_status) — coalesce both shapes."""
+    email = state["email"]
+    today = datetime.now(timezone.utc).date().isoformat()
+    graph = get_student_graph(email)
+    try:
+        rows = graph.query(
+            """
+            MATCH (c:LMSCourse)-[:HAS_ASSIGNMENT]->(a:LMSAssignment)
+            WHERE coalesce(a.status, 'active') = 'active'
+            RETURN a.lms_id AS lms_id, a.title AS title,
+                   coalesce(c.code, c.title, '?') AS course,
+                   a.due_date AS due_date,
+                   coalesce(a.points, a.points_possible) AS points,
+                   a.weight_pct AS weight_pct,
+                   a.deliverable_kind AS kind,
+                   a.due_window AS due_window,
+                   coalesce(a.submission_workflow, a.submission_status) AS submission,
+                   a.submission_score AS score,
+                   left(coalesce(a.description_clean, a.description, ''), 280) AS req
+            ORDER BY coalesce(a.due_date, '9999') ASC
+            LIMIT 40
+            """, {}).result_set
+    except Exception as e:
+        logger.warning("[coach] plan facts query failed: %s", e)
+        rows = []
+
+    facts = [dict(zip(
+        ["lms_id", "title", "course", "due_date", "points", "weight_pct",
+         "kind", "due_window", "submission", "score", "req"], r)) for r in rows]
+    if not facts:
+        return {"plan_facts": [], "student_context": "", "corpus_context": "",
+                "context_blocks": "", "citations": []}
+
+    def _line(a: dict) -> str:
+        bits = [f"- \"{a['title']}\" ({a['course']}) — due {a['due_date'] or 'no date recorded'}"]
+        if a.get("due_window"):
+            bits.append(f" (window: {a['due_window']})")
+        if a.get("points") is not None:
+            bits.append(f"; {a['points']} points")
+        if a.get("weight_pct") is not None:
+            bits.append(f"; {a['weight_pct']}% of course grade")
+        if a.get("kind"):
+            bits.append(f"; type: {a['kind']}")
+        if a.get("submission"):
+            bits.append(f"; submission: {a['submission']}"
+                        + (f" (score {a['score']})" if a.get("score") is not None else ""))
+        line = "".join(bits)
+        if a.get("req"):
+            line += f"\n  requirements: {' '.join(a['req'].split())}"
+        return line
+
+    upcoming = [a for a in facts
+                if (a.get("due_date") or "9999") >= today and not a.get("score")]
+    past = [a for a in facts if a not in upcoming][-5:]
+
+    block_lines = [
+        f"[ASSIGNMENT RECORD — authoritative index of the student's LMS "
+        f"assignments; today is {today}]"]
+    if upcoming:
+        block_lines.append("UPCOMING (soonest first):")
+        block_lines += [_line(a) for a in upcoming[:15]]
+    if past:
+        block_lines.append("PAST / SUBMITTED (most recent last):")
+        block_lines += [_line(a) for a in past]
+    block = "\n".join(block_lines)
+
+    citations = [{
+        "chunk_id": f"assignment:{a['lms_id']}",
+        "material_title": f"{a['title']} — due {a['due_date'] or 'no date'}",
+        "source": "coursework", "source_key": "coursework",
+        "tradition": None, "tradition_label": tradition_label(None),
+        "kind": "assignment", "score": 1.0,
+        "preview": (a.get("req") or a["title"])[:200],
+    } for a in (upcoming[:15] or past)]
+
+    return {"plan_facts": facts, "student_context": block,
+            "corpus_context": "", "context_blocks": block,
+            "citations": citations}
 
 
 async def retrieve(state: CoachState) -> dict:
@@ -255,11 +392,18 @@ def route_after_assemble(state: CoachState) -> str:
 
 async def abstain(state: CoachState) -> dict:
     """Real abstention (N12) — nothing grounds, so we say so instead of inventing."""
+    if state.get("intent") == "planning":
+        answer = ("I don't have any assignments indexed for your courses yet, so I "
+                  "won't guess at deadlines or priorities. Once your course sync "
+                  "finishes I can tell you exactly what's due next and what it's "
+                  "worth.")
+    else:
+        answer = ("None of your enabled sources have material that speaks to this "
+                  "yet — rather than guess, I'd point you to sync your courses, ask "
+                  "about a topic they cover, or enable more reference sources.")
     return {"result": {
         "ok": True,
-        "answer": ("None of your enabled sources have material that speaks to this "
-                   "yet — rather than guess, I'd point you to sync your courses, ask "
-                   "about a topic they cover, or enable more reference sources."),
+        "answer": answer,
         "citations": [], "references": [], "sections": [], "synthesis": "",
         "grounded": False, "abstained": True,
         "sources_used": [s["key"] for s in state.get("sources", [])],
@@ -293,6 +437,21 @@ def _base_system() -> str:
 
 
 def _system_prompt(state: CoachState) -> str:
+    if state.get("intent") == "planning":
+        return (
+            "You are a study COACH helping a college student steward their time "
+            "and attention. The ASSIGNMENT RECORD below is the ONLY source of "
+            "truth about their work: use only assignments that appear in it, "
+            "name each by its exact title, and state dates, points and weights "
+            "EXACTLY as written there — never compute relative dates ('in 3 "
+            "days') and never invent an assignment, date, or requirement. "
+            "Recommend 1–2 priorities and say WHY from the record (soonest due "
+            "date, points, weight, requirements). Frame the plan as an "
+            "invitation, never shame. If the record lacks something the student "
+            "asks about, say so plainly.\n\n"
+            "Output ONLY a JSON object with key \"answer\" (string). No "
+            "reasoning, no preamble, no code fences."
+        )
     traditions = state.get("traditions") or []
     if len(traditions) >= 1 and state.get("corpus_context"):
         order = "; ".join(f'"{t["id"]}" ({t["label"]})' for t in traditions)
@@ -467,8 +626,11 @@ def finalize(state: CoachState) -> dict:
         "citations": state.get("citations", []),
         "references": _build_references(state.get("citations", []), state.get("traditions", [])),
         "grounded": True, "abstained": False,
+        "intent": state.get("intent", "content"),
         "sources_used": [s["key"] for s in state.get("sources", [])],
-        "grounding": "coursework+corpus" if state.get("student_context") else "corpus-only",
+        "grounding": ("assignment-record" if state.get("intent") == "planning"
+                      else "coursework+corpus" if state.get("student_context")
+                      else "corpus-only"),
         "faithfulness": {"verdict": state["verdict"]["verdict"],
                          "unsupported": state["verdict"].get("unsupported", []),
                          "hhem": state["verdict"].get("hhem"),
@@ -503,6 +665,8 @@ _APP = None
 def build_graph():
     g = StateGraph(CoachState)
     g.add_node("resolve_sources", resolve_sources)
+    g.add_node("classify_intent", classify_intent)
+    g.add_node("load_plan_facts", load_plan_facts)
     g.add_node("retrieve", retrieve)
     g.add_node("assemble", assemble)
     g.add_node("abstain", abstain)
@@ -513,7 +677,11 @@ def build_graph():
     g.add_node("downgrade", downgrade)
 
     g.set_entry_point("resolve_sources")
-    g.add_edge("resolve_sources", "retrieve")
+    g.add_edge("resolve_sources", "classify_intent")
+    g.add_conditional_edges("classify_intent", route_after_classify,
+                            {"load_plan_facts": "load_plan_facts",
+                             "retrieve": "retrieve"})
+    g.add_edge("load_plan_facts", "assemble")
     g.add_edge("retrieve", "assemble")
     g.add_conditional_edges("assemble", route_after_assemble,
                             {"generate": "generate", "abstain": "abstain"})
@@ -580,7 +748,11 @@ async def run_coach(email: str, question: str,
         "faithfulness": {"verdict": "unverified", "unsupported": []},
     }
 
-    if key and _is_faithful_grounded(result):
+    # Planning answers are date-relative ("what's next" changes as time
+    # passes even when the index doesn't) — never cache them. The cache-key
+    # namespace bump in coach_cache.make_key already invalidated any
+    # pre-routing entries for planning-shaped questions.
+    if key and result.get("intent") != "planning" and _is_faithful_grounded(result):
         await coach_cache.put(key, email, q, source_keys, result)
 
     return {**result, "qa_id": key, "cached": False}
