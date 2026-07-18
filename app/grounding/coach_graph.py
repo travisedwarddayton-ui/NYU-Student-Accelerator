@@ -216,7 +216,10 @@ async def load_plan_facts(state: CoachState) -> dict:
         rows = graph.query(
             """
             MATCH (c:LMSCourse)-[:HAS_ASSIGNMENT]->(a:LMSAssignment)
-            WHERE coalesce(a.status, 'active') = 'active'
+            // status vocabularies differ per writer ('active' from calendar,
+            // 'open' from the LMS crawl, absent from Populi) — exclude only
+            // explicitly-inactive lifecycle states rather than allowlisting.
+            WHERE NOT coalesce(a.status, '') IN ['dropped', 'deleted', 'inactive']
             RETURN a.lms_id AS lms_id, a.title AS title,
                    coalesce(c.code, c.title, '?') AS course,
                    a.due_date AS due_date,
@@ -406,6 +409,7 @@ async def abstain(state: CoachState) -> dict:
         "answer": answer,
         "citations": [], "references": [], "sections": [], "synthesis": "",
         "grounded": False, "abstained": True,
+        "intent": state.get("intent", "content"),
         "sources_used": [s["key"] for s in state.get("sources", [])],
         "faithfulness": {"verdict": "abstained", "unsupported": []},
     }}
@@ -651,6 +655,7 @@ def downgrade(state: CoachState) -> dict:
         "references": _build_references(state.get("citations", []), state.get("traditions", [])),
         "grounded": True, "abstained": False,
         "sources_used": [s["key"] for s in state.get("sources", [])],
+        "intent": state.get("intent", "content"),
         "grounding": "downgraded",
         "faithfulness": {"verdict": state.get("verdict", {}).get("verdict", "unverified"),
                          "unsupported": state.get("verdict", {}).get("unsupported", [])},

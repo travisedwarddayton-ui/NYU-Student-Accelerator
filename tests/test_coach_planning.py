@@ -79,9 +79,10 @@ def graph():
                     due_date: $due_soon, points: 100, weight_pct: 25,
                     deliverable_kind: 'essay',
                     description_clean: 'Write 1500 words on covenant theology.'}),
-               // agents-crawler shape
+               // agents-crawler shape; status 'open' (LMS-crawl vocabulary)
+               // must NOT be filtered out — only explicit dropped/deleted are
                (a2:LMSAssignment {lms_id: 'A2', title: 'Reading Quiz 4',
-                    due_date: $due_later, points_possible: 50,
+                    due_date: $due_later, points_possible: 50, status: 'open',
                     submission_status: 'unsubmitted'}),
                // graded past work
                (a3:LMSAssignment {lms_id: 'A3', title: 'Midterm Reflection',
