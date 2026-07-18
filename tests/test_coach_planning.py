@@ -27,11 +27,14 @@ falkordb = pytest.importorskip("falkordb")
 
 os.environ.setdefault("FALKOR_HOST", "localhost")
 
+from app.config import settings  # noqa: E402
 from app.grounding import coach_graph  # noqa: E402
 
 HOST = os.environ.get("FALKOR_HOST", "localhost")
 PORT = int(os.environ.get("FALKOR_PORT", "6379"))
-GRAPH_NAME = "student_zz_plan_test_example_test"
+# Derive from settings — forks override falkor_db_prefix (e.g. nyu_student_),
+# and load_plan_facts resolves the graph through get_student_graph.
+GRAPH_NAME = settings.falkor_db_prefix + "zz_plan_test_example_test"
 EMAIL = "zz_plan_test@example.test"  # sanitises to GRAPH_NAME's suffix
 
 TODAY = date.today()
@@ -171,7 +174,7 @@ def test_load_plan_facts_both_writer_shapes(graph):
 def test_load_plan_facts_empty_graph_routes_to_abstain(graph):
     empty_email = "zz_plan_empty@example.test"
     client = falkordb.FalkorDB(host=HOST, port=PORT)
-    g = client.select_graph("student_zz_plan_empty_example_test")
+    g = client.select_graph(settings.falkor_db_prefix + "zz_plan_empty_example_test")
     try:
         out = _run(coach_graph.load_plan_facts({"email": empty_email}))
         assert out["context_blocks"] == "" and out["plan_facts"] == []
