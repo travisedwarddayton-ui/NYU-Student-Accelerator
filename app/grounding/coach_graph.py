@@ -138,8 +138,13 @@ def _score_lexical(question: str, chunks: list[dict], top_k: int) -> list[dict]:
     for t in terms:
         df = sum(1 for lt in lows if t in lt)
         idf[t] = math.log((n + 1) / (df + 1)) + 1.0
+    # Saturated TF (1 + log tf) × idf — BM25-style: a passage that repeats a
+    # ubiquitous query word many times can't dominate the passage that also
+    # matches the rare, discriminating term. Raw unbounded tf let "sacrament"×15
+    # outrank the on-point "confession" passage.
     scored = [{**dict(c),
-               "score": float(sum(lt.count(t) * idf[t] for t in terms))}
+               "score": float(sum((1.0 + math.log(lt.count(t))) * idf[t]
+                                   for t in terms if t in lt))}
               for c, lt in zip(chunks, lows)]
     scored.sort(key=lambda x: x["score"], reverse=True)
     top = [t for t in scored[:top_k] if t["score"] > 0] or scored[:top_k]
@@ -274,7 +279,12 @@ def _base_system() -> str:
     return (
         "You are a study COACH for a college theology student — your job is to "
         "maximise the trajectory of their learning, not just answer. Ground every "
-        "factual claim ONLY in the retrieved context below. Be pedagogical: explain "
+        "factual claim ONLY in the retrieved context below. If the context does NOT "
+        "contain what is needed to answer, do not fill the gap from your own "
+        "knowledge or training: state plainly what the sources DO cover and what "
+        "they do not, and stop. A short honest 'the passages here discuss X but "
+        "don't address Y' is always better than a confident claim you cannot tie to "
+        "a passage. Be pedagogical: explain "
         "the idea, then a concrete example. If a PERFORMANCE SNAPSHOT is provided "
         "and the question genuinely touches a demonstrated weak spot, say so and "
         "steer their next step; if it doesn't relate, don't force it.  "
@@ -294,7 +304,10 @@ def _system_prompt(state: CoachState) -> str:
             f"Produce EXACTLY one section per tradition, in this order: {order}.  "
             "Ground each section ONLY in that tradition's passages (each shared block "
             "is tagged [TRADITION: <id> — <label>]) plus the student's own course "
-            "materials where they pertain.  In the synthesis, say where the traditions "
+            "materials where they pertain.  If a tradition's passages do NOT actually "
+            "address the question, say so briefly in that section (name what they do "
+            "cover) instead of inventing an answer from general knowledge.  In the "
+            "synthesis, say where the traditions "
             "frame the idea at complementary levels of granularity versus where they "
             "genuinely differ — irenic by default, honest about real divergence; never "
             "flatten one into the other.  No reasoning, no preamble, no code fences."

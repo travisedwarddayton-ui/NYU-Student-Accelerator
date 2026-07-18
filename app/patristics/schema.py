@@ -218,6 +218,32 @@ def _cat_where(category: str | None) -> tuple[str, str, dict]:
             {"fauth": _AUTH_CATS})
 
 
+def _rerank_coverage(terms: list[str], cands: list[dict], k: int) -> list[dict]:
+    """Coverage-first re-rank of a full-text candidate pool.
+
+    RediSearch scores an OR query by raw term frequency, so a passage saturated
+    with a ubiquitous query word ("sacrament") outranks the on-point passage that
+    also matches the rare discriminating word ("confession"). This re-rank makes
+    the PRIMARY key the count of DISTINCT query terms a passage matches, so a
+    passage covering {sacrament, confession} beats one covering only {sacrament}
+    however many times it repeats it. Per-term frequency is capped (saturated) so
+    it can only break ties, never dominate; the original FT score is the final
+    tiebreak. No extra DB query — computed from the candidate texts in hand, so it
+    scales to any corpus size. General: helps every query where a common query
+    word would otherwise drown the rare one that identifies the right passage."""
+    if not terms or not cands:
+        return cands[:k]
+
+    def _score(c: dict) -> tuple:
+        lt = (c.get("text") or "").lower()
+        matched = [t for t in terms if t in lt]
+        coverage = len(matched)
+        sat_tf = sum(min(lt.count(t), 3) for t in matched)   # capped: ties only
+        return (coverage, sat_tf, c.get("score") or 0.0)
+
+    return sorted(cands, key=_score, reverse=True)[:k]
+
+
 def _fulltext_search(query: str, k: int, graph_name: str | None,
                      category: str | None) -> list[dict] | None:
     """RediSearch full-text path — milliseconds instead of a 637k-chunk scan.
@@ -226,8 +252,21 @@ def _fulltext_search(query: str, k: int, graph_name: str | None,
     terms = re.findall(r"[A-Za-z\u0370-\u03ff\u1f00-\u1fff]{3,}", query)
     if not terms:
         return None
-    ftq = "|".join(dict.fromkeys(t.lower() for t in terms))
+    # Coverage re-rank must count only CONTENT terms \u2014 stopwords ("the", "what",
+    # "why") are in every chunk and would saturate coverage, hiding the rare
+    # discriminating word. Reuse the paper-grounding stopword-filtered unigrams;
+    # fall back to the raw terms only if filtering leaves nothing.
+    from app.homework.paper_grounding import _terms as _content_terms
+    content_uni, _content_bi = _content_terms(query)
+    uniq_terms = content_uni or list(dict.fromkeys(t.lower() for t in terms))
+    ftq = "|".join(uniq_terms)
     _early, _late, _cp = _cat_where(category)
+    # Fetch a WIDE candidate pool: RediSearch ranks an OR query by raw term
+    # frequency, so a chunk saturated with a ubiquitous query word ("sacrament")
+    # outranks the on-point chunk that also matches the rare discriminating word
+    # ("confession"). Re-ranking coverage-first (below) needs the on-point chunks
+    # to be present, so pull far more than k before re-ranking.
+    wide = max(48, k * 8)
     try:
         res = graph(graph_name).query(
             """
@@ -236,18 +275,19 @@ def _fulltext_search(query: str, k: int, graph_name: str | None,
             WHERE true """ + _early + _late + """
             RETURN node.text AS text, f.name AS father, w.title AS work,
                    node.ref AS ref, score
-            ORDER BY score DESC LIMIT $k
-            """, {"q": ftq, "k": k, **_cp})
+            ORDER BY score DESC LIMIT $wide
+            """, {"q": ftq, "wide": wide, **_cp})
     except Exception as e:
         logger.debug("[patristic] fulltext unavailable (%s) — scan fallback", e)
         return None
-    out = []
+    cands = []
     for t, fa, wk, rf, sc in res.result_set:
         mat = (wk or "Patristics")
         if fa:
             mat = f"{fa}, {wk}" if wk else fa
-        out.append({"text": t or "", "material": mat, "course": "Patristics",
-                    "ref": rf or "", "score": sc, "father": fa or "", "work": wk or ""})
+        cands.append({"text": t or "", "material": mat, "course": "Patristics",
+                      "ref": rf or "", "score": sc, "father": fa or "", "work": wk or ""})
+    out = _rerank_coverage(uniq_terms, cands, k)
     # [] is a legitimate answer (index live, no matches) — returning None here
     # would send every zero-hit query into the 637k-chunk scan fallback.
     return out
