@@ -417,38 +417,6 @@ class SyllabusChatRequest(BaseModel):
     top_k: int = 6
 
 
-def _cosine(a: list[float], b: list[float]) -> float:
-    if not a or not b or len(a) != len(b):
-        return 0.0
-    dot = sum(x * y for x, y in zip(a, b))
-    na = sum(x * x for x in a) ** 0.5
-    nb = sum(y * y for y in b) ** 0.5
-    return dot / (na * nb) if na and nb else 0.0
-
-
-JINA_URL = os.environ.get("JINA_URL", "http://172.17.0.1:8089/v1")
-JINA_MODEL = os.environ.get("JINA_MODEL", "jina-embeddings-v2-base-code")
-
-
-async def _embed_question(text: str) -> list[float]:
-    """Embed the user's question with the SAME model used to embed the
-    chunks at write time, so cosine scoring is meaningful.
-
-    ContentExtractor in material_extractor.py emits chunks via local
-    MiniLM-L6-v2 (384-dim) — Jina (768-dim) is configured but the
-    service isn't running on this box so it falls back to local for
-    every chunk. The legacy `_embed_question` here was hitting Jina,
-    producing a 768-dim query vector that mis-matched every 384-dim
-    chunk → cosine returned 0 → top-k was effectively random.
-
-    Direct local call (no HTTP round-trip) — embedder is process-local
-    and lru_cached, so this is also faster than the previous shape."""
-    from app.graph.embedder import embed_text as _local_embed
-    # input_type='query' applies Voyage's query-side normalisation —
-    # ~3-5 NDCG points over using 'document' for both sides.
-    return _local_embed(text, input_type="query")
-
-
 async def _on_the_fly_pdf_text(
     *, student_email: str, resource_id: str, url: str
 ) -> str:
@@ -557,48 +525,22 @@ async def syllabus_chat(resource_id: str, body: SyllabusChatRequest, request: Re
     if not meta:
         raise HTTPException(404, "Material not found")
 
-    chunk_rows = graph.query(
-        """
-        MATCH (r:LMSResource {student_email: $email})-[:HAS_CHUNK]->(ch:LMSChunk)
-        WHERE coalesce(r.resource_id, r.id) = $rid
-        RETURN ch.id AS id, ch.text AS text, ch.embedding AS embedding
-        """,
-        {"email": email, "rid": resource_id},
-    )
-    if not chunk_rows.result_set:
-        chunk_rows = graph.query(
-            """
-            MATCH (a:LMSAssignment {student_email: $email, lms_id: $rid})
-                  -[:HAS_CHUNK]->(ch:LMSChunk)
-            RETURN ch.id AS id, ch.text AS text, ch.embedding AS embedding
-            """,
-            {"email": email, "rid": resource_id},
-        )
+    # Stage 1 — pool the top 50 candidates for this one resource. Ranked
+    # inside FalkorDB via app.graph.knn (vector-index KNN when the local
+    # embedder is resident, lexical term scoring otherwise); embeddings
+    # never cross the wire. Conversation-aware: when history exists the
+    # retrieval string carries the prior topic so follow-ups like "why" /
+    # "tell me more" hit the right neighbourhood of the syllabus.
+    from app.chat.retrieval_query import compose_retrieval_query
+    from app.graph.knn import retrieve as knn_retrieve
+    retrieval_str = compose_retrieval_query(question, body.history)
+    pool, knn_mode = await knn_retrieve(
+        graph, query_text=retrieval_str, k=50, resource_id=resource_id)
 
     citations: list[dict] = []
     retrieval_mode: str
-    if chunk_rows.result_set:
-        retrieval_mode = "chunks+rerank"
-        # Conversation-aware retrieval: when history exists, compose the
-        # embedded string from prior topic + question so follow-ups like
-        # "why" / "tell me more" hit the right neighbourhood of the
-        # syllabus instead of generic word vectors.  Same shape as the
-        # today / course / concept fix.
-        from app.chat.retrieval_query import compose_retrieval_query
-        retrieval_str = compose_retrieval_query(question, body.history)
-        try:
-            qvec = await _embed_question(retrieval_str)
-        except (httpx.HTTPError, KeyError) as e:
-            raise HTTPException(503, f"Embed service unavailable: {e}")
-        # Stage 1 — cosine pool the top 50 candidates (cheap, ~1800 chunks
-        # max so this is bounded). The reranker decides the final order.
-        scored = [
-            {**dict(zip(["id", "text", "embedding"], row)),
-             "score": _cosine(qvec, row[2] or [])}
-            for row in chunk_rows.result_set
-        ]
-        scored.sort(key=lambda x: x["score"], reverse=True)
-        pool = scored[:50]
+    if pool:
+        retrieval_mode = f"chunks+rerank ({knn_mode})"
         # Stage 2 — cross-encoder rerank, take final top_k. Embedding-first
         # architecture: this is what lets a small LLM read the right
         # chunks instead of a big LLM compensating for noisy retrieval.

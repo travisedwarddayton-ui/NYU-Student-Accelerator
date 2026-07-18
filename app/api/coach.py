@@ -459,9 +459,7 @@ async def concept_chat(name: str, body: _ConceptChatBody, request: Request):
     and grounds Qwen on the top-K passages.  Returns the answer + the
     citations used so the UI can show "where this came from".
     """
-    import httpx
     from app.qwen import chat_json as qwen_chat_json, QwenError
-    from app.api.lms import _embed_question, _cosine
 
     email = _student_email(request)
     if not email:

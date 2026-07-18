@@ -18,8 +18,8 @@ Retrieval pattern:
        when Qwen surfaced the concept while reading a resource).
     2. Substring match on chunk text — covers concepts the extractor named
        but didn't anchor with a MENTIONS edge.
-  Top-K by cosine to the question embedding (MiniLM 384-d, same dim the
-  chunks were embedded with).
+  Top-K ranking happens inside FalkorDB via app.graph.knn (vector-index
+  KNN when the local embedder is resident, lexical term scoring otherwise).
 
 Semantic-layer invariant (see feedback_semantic_layer_no_externals memory):
   Every concept answer must cite OUR material — never link out, never
@@ -30,7 +30,6 @@ Semantic-layer invariant (see feedback_semantic_layer_no_externals memory):
 from __future__ import annotations
 
 import logging
-import math
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
@@ -48,15 +47,6 @@ def _student_email(request: Request) -> str:
     if not email:
         raise HTTPException(401, "Not authenticated")
     return email
-
-
-def _cosine(a: list[float], b: list[float]) -> float:
-    if not a or not b or len(a) != len(b):
-        return 0.0
-    dot = sum(x * y for x, y in zip(a, b))
-    na = math.sqrt(sum(x * x for x in a))
-    nb = math.sqrt(sum(x * x for x in b))
-    return dot / (na * nb) if na and nb else 0.0
 
 
 # ─── /api/concepts/list ─────────────────────────────────────────────────────
@@ -323,10 +313,11 @@ async def chat_concept(name_key: str, body: ConceptChatRequest, request: Request
     enrolled-course graph (a concept that spans courses still answers
     from all of them).
 
-    Embedding: local MiniLM 384-d (matches chunk dims — same fix as the
-    syllabus chat).
+    Retrieval goes through app.graph.knn — vector-index KNN when the
+    local embedder is resident, in-DB lexical scoring otherwise.
     """
-    from app.graph.embedder import embed_text
+    from app.chat.retrieval_query import compose_retrieval_query
+    from app.graph.knn import retrieve as knn_retrieve
     from app.qwen import chat_json, QwenError
 
     email = _student_email(request)
@@ -350,19 +341,17 @@ async def chat_concept(name_key: str, body: ConceptChatRequest, request: Request
         raise HTTPException(404, "Concept not found")
     concept_name, course_code, course_title = meta.result_set[0]
 
-    chunks_res = graph.query(
-        """
-        MATCH (r:LMSResource)-[:MENTIONS]->(k:LMSConcept {student_email: $email, name_key: $nk})
-        MATCH (r)-[:HAS_CHUNK]->(ch:LMSChunk)
-        WHERE ch.embedding IS NOT NULL
-        RETURN ch.id, ch.text, ch.embedding, r.title
-        """,
-        {"email": email, "nk": name_key},
+    rows, _mode = await knn_retrieve(
+        graph,
+        query_text=compose_retrieval_query(question, body.history),
+        k=int(body.top_k),
+        concept_name_key=name_key,
+        student_email=email,
     )
     candidates = [
-        {"id": x[0], "text": x[1] or "", "embedding": x[2] or [],
-         "source_title": x[3]}
-        for x in chunks_res.result_set
+        {"id": r["id"], "text": r["text"], "score": r["score"],
+         "source_title": r["title"]}
+        for r in rows
     ]
 
     # Side-loaded context: signals that don't live in chunks but still
@@ -484,15 +473,8 @@ async def chat_concept(name_key: str, body: ConceptChatRequest, request: Request
                         "course_code": course_code, "course_title": course_title},
         }
 
-    from app.chat.retrieval_query import compose_retrieval_query
-    qvec = embed_text(compose_retrieval_query(question, body.history))
-    if candidates:
-        for c in candidates:
-            c["score"] = _cosine(qvec, c["embedding"])
-        candidates.sort(key=lambda x: x["score"], reverse=True)
-        top = candidates[: body.top_k]
-    else:
-        top = []  # answer purely from aux signals
+    # Retrieval already returned the top-k, ranked in-DB.
+    top = candidates
 
     chunk_context = "\n\n".join(
         f"[Source: {c['source_title'] or 'resource'}]\n{c['text'][:1800]}"

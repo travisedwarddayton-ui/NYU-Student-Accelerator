@@ -22,8 +22,6 @@ from app.falkordb_helpers import rows_to_dicts, first_dict, node_props
 
 router = APIRouter()
 
-JINA_EMBED_URL = os.environ.get("JINA_EMBED_URL", "http://172.17.0.1:8089/v1/embeddings")
-JINA_EMBED_MODEL = os.environ.get("JINA_EMBED_MODEL", "jina-code-v2")
 
 
 def _student_email(request: Request) -> str:
@@ -239,70 +237,6 @@ def _join_chunks_dedupe_overlap(chunks: list[str]) -> str:
     return "".join(out)
 
 
-def _cosine(a: list[float], b: list[float]) -> float:
-    """Cosine similarity of two equal-length vectors.  Both Jina output is
-    L2-normalized, so a plain dot product would suffice — but we don't
-    fully trust upstream and the cost is identical."""
-    if not a or not b or len(a) != len(b):
-        return 0.0
-    dot = na = nb = 0.0
-    for i in range(len(a)):
-        dot += a[i] * b[i]
-        na += a[i] * a[i]
-        nb += b[i] * b[i]
-    if na == 0 or nb == 0:
-        return 0.0
-    return dot / ((na ** 0.5) * (nb ** 0.5))
-
-
-async def _embed_question(text: str) -> list[float]:
-    async with httpx.AsyncClient(timeout=30) as c:
-        r = await c.post(JINA_EMBED_URL,
-                         json={"model": JINA_EMBED_MODEL, "input": [text]})
-        r.raise_for_status()
-        data = r.json()
-    return data["data"][0]["embedding"]
-
-
-def _candidate_chunks(*, email: str, lms_id: str) -> list[dict]:
-    """Pull every chunk that's plausibly relevant: chunks belonging to
-    THIS assignment, plus chunks for materials linked by shared concepts
-    (sibling materials in the course that cover the same ideas).
-
-    We do the cosine ranking in Python because Neo4j community doesn't
-    have a native vector index — and our chunk universe is bounded
-    (215 today, low hundreds even at scale)."""
-    graph = get_student_graph(email)
-    # 1. Direct chunks on the assignment
-    own = rows_to_dicts(graph.query("""
-        MATCH (a:LMSAssignment {student_email: $e, lms_id: $lid})-[:HAS_CHUNK]->(c:LMSChunk)
-        RETURN c.id AS id, c.text AS text, c.embedding AS embedding,
-               a.title AS material_title, 'this_assignment' AS source
-        """, {"e": email, "lid": lms_id}))
-
-    # 2. Chunks from sibling materials that share concepts with this
-    #    assignment.  Limited to the same course to keep retrieval focused.
-    siblings = rows_to_dicts(graph.query("""
-        MATCH (a:LMSAssignment {student_email: $e, lms_id: $lid})-[:MENTIONS]->(k:LMSConcept)
-        MATCH (course:LMSCourse {student_email: $e, lms_id: a.course_lms_id})
-        MATCH (course)-[:HAS_RESOURCE|HAS_ASSIGNMENT*1..2]->(m)-[:HAS_CHUNK]->(c:LMSChunk)
-        WHERE m <> a AND (m:LMSResource OR m:LMSAssignment)
-          AND (m)-[:MENTIONS]->(k)
-        RETURN DISTINCT c.id AS id, c.text AS text, c.embedding AS embedding,
-               coalesce(m.title, m.name) AS material_title,
-               labels(m)[0] AS source
-        LIMIT 60
-        """, {"e": email, "lid": lms_id}))
-    seen: set[str] = set()
-    out: list[dict] = []
-    for row in own + siblings:
-        if row["id"] in seen:
-            continue
-        seen.add(row["id"])
-        out.append(dict(row))
-    return out
-
-
 @router.post("/lms/assignment/{lms_id}/chat")
 async def assignment_chat(lms_id: str, body: AssignmentChatRequest, request: Request):
     """RAG-grounded chat about a specific assignment.
@@ -338,26 +272,27 @@ async def assignment_chat(lms_id: str, body: AssignmentChatRequest, request: Req
     if not asg:
         raise HTTPException(404, "Assignment not found")
 
-    # 1. Retrieval
-    candidates = _candidate_chunks(email=email, lms_id=lms_id)
+    # 1. Retrieval — assignment scope: the assignment's own chunks plus
+    # same-course materials linked by shared concepts (the shape
+    # _candidate_chunks used to pull). Ranking happens in-DB via
+    # app.graph.knn: vector-index KNN when the local embedder is
+    # resident, term scoring otherwise. No embeddings over the wire,
+    # and no hard 503 when the embedder is away — retrieval degrades
+    # to lexical instead.
+    from app.chat.retrieval_query import compose_retrieval_query
+    from app.graph.knn import retrieve as knn_retrieve
+    top, _mode = await knn_retrieve(
+        graph,
+        query_text=compose_retrieval_query(question, body.history),
+        k=int(body.top_k),
+        assignment_lms_id=lms_id,
+    )
     citations: list[dict] = []
-    if candidates:
-        from app.chat.retrieval_query import compose_retrieval_query
-        try:
-            qvec = await _embed_question(
-                compose_retrieval_query(question, body.history))
-        except (httpx.HTTPError, KeyError) as e:
-            raise HTTPException(503, f"Embed service unavailable: {e}")
-        scored = [
-            {**c, "score": _cosine(qvec, c.get("embedding") or [])}
-            for c in candidates
-        ]
-        scored.sort(key=lambda x: x["score"], reverse=True)
-        top = scored[: body.top_k]
+    if top:
         citations = [
             {
                 "chunk_id": c["id"],
-                "material_title": c["material_title"],
+                "material_title": c["title"],
                 "source": c["source"],
                 "score": round(c["score"], 4),
                 "preview": (c["text"] or "")[:200],
@@ -365,7 +300,7 @@ async def assignment_chat(lms_id: str, body: AssignmentChatRequest, request: Req
             for c in top
         ]
         context_blocks = "\n\n".join(
-            f"[Source: {c['material_title']}]\n{c['text']}"
+            f"[Source: {c['title']}]\n{c['text']}"
             for c in top
         )
     else:

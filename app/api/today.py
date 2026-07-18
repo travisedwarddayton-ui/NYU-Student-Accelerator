@@ -19,7 +19,6 @@ Also hosts the broadest chat endpoint:
 from __future__ import annotations
 
 import logging
-import math
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
@@ -288,28 +287,20 @@ class TodayChatRequest(BaseModel):
     top_k: int = 8
 
 
-def _cosine(a: list[float], b: list[float]) -> float:
-    if not a or not b or len(a) != len(b):
-        return 0.0
-    dot = sum(x * y for x, y in zip(a, b))
-    na = math.sqrt(sum(x * x for x in a))
-    nb = math.sqrt(sum(x * x for x in b))
-    return dot / (na * nb) if na and nb else 0.0
-
-
 @router.post("/today/chat")
 async def chat_today(body: TodayChatRequest, request: Request):
     """Cross-graph chat — broadest retrieval. Pulls from every
     :LMSChunk the student has indexed, regardless of course/concept.
 
-    Mirrors the per-concept and per-syllabus chat plumbing
-    (MiniLM 384-d query embedding, Qwen JSON-mode synthesis with
-    citations) but with no scope filter on the chunk query.
+    Retrieval goes through app.graph.knn — vector-index KNN when the
+    local embedder is resident, in-DB lexical scoring otherwise. Either
+    way ranking happens inside FalkorDB; embeddings never cross the wire.
 
     This is the v5 today + week chat panel's endpoint AND what the
     "+ new thread · ask anything" dock CTA fires into.
     """
-    from app.graph.embedder import embed_text
+    from app.chat.retrieval_query import compose_retrieval_query
+    from app.graph.knn import retrieve as knn_retrieve
     from app.qwen import chat_json, QwenError
 
     email = _student_email(request)
@@ -318,24 +309,17 @@ async def chat_today(body: TodayChatRequest, request: Request):
         raise HTTPException(400, "Empty question")
     graph = get_student_graph(email)
 
-    # Single graph scan over every chunk with an embedding. At 10k students
-    # this is per-student-graph so it's bounded — typical student has
-    # a few hundred to a few thousand chunks. Cap returned candidates at
-    # 800 to keep memory predictable even for the heaviest students.
-    chunks_res = graph.query(
-        """
-        MATCH (r:LMSResource)-[:HAS_CHUNK]->(ch:LMSChunk)
-        WHERE ch.embedding IS NOT NULL
-        OPTIONAL MATCH (c:LMSCourse)-[:HAS_MODULE*1..3]->(:LMSModule)-[:HAS_ITEM]->(r)
-        RETURN ch.id, ch.text, ch.embedding, r.title, c.code
-        LIMIT 800
-        """,
-        {},
-    )
+    # Conversation-aware retrieval: when there's history, retrieve on the
+    # trailing turns + question, not just the bare question. Otherwise
+    # follow-ups like "why" return chunks about the WORD "why" instead
+    # of the prior topic.
+    rtext = compose_retrieval_query(question, body.history)
+    rows, _mode = await knn_retrieve(graph, query_text=rtext,
+                                     k=int(body.top_k))
     candidates = [
-        {"id": x[0], "text": x[1] or "", "embedding": x[2] or [],
-         "source_title": x[3], "course_code": x[4]}
-        for x in chunks_res.result_set
+        {"id": r["id"], "text": r["text"], "score": r["score"],
+         "source_title": r["title"], "course_code": r["course_code"]}
+        for r in rows
     ]
 
     # Side-loaded context: announcements, recent grades, upcoming
@@ -423,19 +407,8 @@ async def chat_today(body: TodayChatRequest, request: Request):
             "context_used": 0,
         }
 
-    # Conversation-aware retrieval: when there's history, embed the
-    # trailing turns + question, not just the bare question.  Otherwise
-    # follow-ups like "why" return chunks about the WORD "why" instead
-    # of the prior topic.
-    from app.chat.retrieval_query import compose_retrieval_query
-    qvec = embed_text(compose_retrieval_query(question, body.history))
-    if candidates:
-        for c in candidates:
-            c["score"] = _cosine(qvec, c["embedding"])
-        candidates.sort(key=lambda x: x["score"], reverse=True)
-        top = candidates[: int(body.top_k)]
-    else:
-        top = []   # answer purely from aux signals
+    # Retrieval already returned the top-k, ranked in-DB.
+    top = candidates
 
     chunk_context = "\n\n".join(
         f"[{(c.get('course_code') or '')} · {c.get('source_title') or 'resource'}]\n{c['text'][:1600]}"
