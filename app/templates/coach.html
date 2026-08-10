@@ -386,7 +386,11 @@ async function ask(q){
 
   HISTORY.push({role:'assistant', content:(d.answer||'')});
   txt.innerHTML = renderAnswer(d);
-  if(d.grounded && !d.abstained) attachDiagram(txt, q, d.answer||'');
+  // A downgrade is a refusal, not an explanation: downgrade() sets grounded=true
+  // and abstained=false, so this gate used to pass and we drew a concept diagram
+  // of the words "I couldn't ground a full answer to that". Never diagram a
+  // downgrade; there is nothing grounded to re-represent.
+  if(d.grounded && !d.abstained && d.grounding !== 'downgraded') attachDiagram(txt, q, d.answer||'');
   stream.scrollTop = stream.scrollHeight;
   BUSY = false; document.getElementById('sendBtn').disabled = false; qbox.focus();
 }

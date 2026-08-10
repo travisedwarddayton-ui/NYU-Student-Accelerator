@@ -79,10 +79,19 @@ _SYSTEM = (
 )
 
 
-def _key(text: str, mobile: bool = False) -> str:
+def _key(text: str, mobile: bool = False, title: str = "") -> str:
+    """Cache key. The TITLE is part of the key because it is part of the render —
+    it becomes the mind map's root node in _wrap(). Keying on text alone meant two
+    answers with identical bodies collided and the second one got the first one's
+    root. That is not hypothetical: coach_graph.downgrade() hands back a CONSTANT
+    refusal string, so every "could not fully ground" answer in the app, on every
+    surface, for every question, hashed to one entry and served the mind map built
+    from the first downgrade ever recorded — rooted on that first question's title
+    and branching into a document the current answer never cited."""
     style = "mind_m" if mobile else "mind"
     norm = re.sub(r"\s+", " ", (text or "").strip().lower())
-    return hashlib.sha256(f"{style}|{norm}".encode("utf-8")).hexdigest()
+    tnorm = re.sub(r"\s+", " ", (title or "").strip().lower())
+    return hashlib.sha256(f"{style}|{tnorm}|{norm}".encode("utf-8")).hexdigest()
 
 
 def _db():
@@ -160,7 +169,7 @@ async def concept_diagram(text: str, title: str = "Concept", mobile: bool = Fals
     if len(text) < 40:                       # too little to model meaningfully
         return {"ok": False}
 
-    key = _key(text, mobile)
+    key = _key(text, mobile, title)
     try:
         hit = await _db()[_CACHE].find_one({"_id": key})
     except Exception:

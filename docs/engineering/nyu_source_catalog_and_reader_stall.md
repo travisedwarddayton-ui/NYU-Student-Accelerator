@@ -116,6 +116,48 @@ Fanon                    call1 17.082 s   call2 0.011 s
 Response body byte identical before and after. All 37 cold materials were then
 warmed once so the demo never pays first open cost.
 
+## 3. Every "could not fully ground" answer served the same wrong diagram
+
+### What was on screen
+
+Under a refusal citing Bhabha, Said, Riis and Sinclair, the concept diagram was a
+mind map rooted on `Smith_Decolonizing-Methodologies?` branching into Indigenous
+Knowledge Systems, Western Academic Dominance, Research as Power and so on. Smith
+is a real course material, but it belongs to CCOL-UH 1002, and the answer cited
+nothing from that course.
+
+### Cause, proven
+
+`coach_graph.downgrade()` hands back a **constant** answer string, and sets
+`grounded: True, abstained: False`. `diagram.py::_key()` hashed the answer text
+only, excluding the title, even though the title becomes the mind map's root node
+in `_wrap()`. So every downgraded answer in the app, on every surface, for every
+question, hashed to one cache entry and served the mind map built from the first
+downgrade ever recorded.
+
+Verified rather than inferred:
+
+```
+sha256("mind|" + normalised downgrade string)
+  = 9e4123ead04257f231c5d7c829968cb4f8c71f672fb5a6b0f94aa0c1815aebbf
+
+nyu_accelerator.coach_diagrams._id
+  = 9e4123ead04257f231c5d7c829968cb4f8c71f672fb5a6b0f94aa0c1815aebbf
+    title  "Smith_Decolonizing-Methodologies?"
+    at     2026-07-17T18:53:03Z
+```
+
+Someone typed that document name as a question on 2026-07-17, it downgraded, and
+every downgrade for the three weeks since has been served that render.
+
+### Fix
+
+- `diagram.py::_key()` now hashes title plus text. Old entries keep their old keys
+  and are simply never hit again, so nothing needed deleting.
+- `coach.html` no longer requests a diagram when `grounding === 'downgraded'`. A
+  refusal is not an explanation; there is nothing grounded to re-represent, which
+  is the invariant the module docstring claims.
+
 ## Still open, not fixed here
 
 - **"Explain the main argument of this week's reading" cannot ground.** "This week"
@@ -123,11 +165,6 @@ warmed once so the demo never pays first open cost.
   (`nyu-demo-ccea1009x-week1`, on CCEA-UH 1009X). Retrieval falls back to a
   similarity sweep across all 7 courses, returns tangential chunks from four
   unrelated books, and the faithfulness gate correctly rejects what the generator
-  built from them. The abstention is the system working. The missing lesson data
-  is the defect.
-- **The concept diagram cited a document the answer did not.** The mind map rooted
-  on `CCOL-UH-1002__Smith_Decolonizing-Methodologies` while the reference list
-  showed Bhabha, Said, Riis and Sinclair, from CCOL-UH 1013 and CCOL-UH 1026. The
-  diagram is generated from the answer text but titled from retrieval, so on an
-  abstention it can name a source the answer never used. A diagram should not
-  render at all on an abstained answer.
+  built from them. The downgrade is the system working. The missing lesson data is
+  the defect, and it is the single highest value thing to seed before the demo:
+  the question a student actually asks is a deictic one.
