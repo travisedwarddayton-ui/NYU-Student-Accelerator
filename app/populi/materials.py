@@ -365,10 +365,25 @@ async def render_document(email: str, file_id: str, reader: bool = False) -> dic
             # lazily on first open) — instant, no per-request PDF re-parse.
             _anchor = ("MATCH (s:Student {email:$email})-[:ENROLLED_IN]->(:LMSCourse)"
                        "-[:HAS_RESOURCE]->(r:LMSResource {lms_id:$fid}) ")
-            crow = g.query(_anchor + "RETURN r.reader_html",
-                           {"email": email, "fid": file_id}).result_set
-            if crow and crow[0][0]:
-                return {"mode": "html", "html": crow[0][0], "name": name}
+            crow = g.query(
+                _anchor + "RETURN r.reader_html, r.reader_pdf_only, "
+                          "coalesce(r.chunk_count,0)",
+                {"email": email, "fid": file_id}).result_set
+            cached_html, pdf_only_at, n_chunks = (
+                crow[0] if crow else (None, None, 0))
+            if cached_html:
+                return {"mode": "html", "html": cached_html, "name": name}
+            # Negative memo — the SAME fast path for the other outcome. A scanned
+            # or unmappable-font PDF concludes "not reflowable" and falls through
+            # to pdf.js, and without this it re-parsed the whole file on EVERY
+            # open: measured 17.4 s per request on a 12.6 MB scan, every time,
+            # only ever to return {mode:'pdf'} again. The reader pane sat blank
+            # for those 17 s because it cannot start pdf.js until this answers.
+            # Keyed on chunk_count so a re-ingest (incl. an OCR pass, which is
+            # what would make the text reflowable) re-probes instead of staying
+            # pinned to the stale verdict.
+            if pdf_only_at is not None and pdf_only_at == n_chunks:
+                return {"mode": "pdf", "name": name}
             try:
                 from app.populi.embed_materials import _extract_pdf
                 # No OCR here — this is a request path. Unmappable-font PDFs
@@ -391,6 +406,15 @@ async def render_document(email: str, file_id: str, reader: bool = False) -> dic
                         except Exception:
                             pass
                         return {"mode": "html", "html": html, "name": name}
+                # Probe ran cleanly and this PDF cannot be reflowed. Record the
+                # verdict so the next open skips the parse. Only on the clean
+                # path: a transient failure below must NOT pin the document to
+                # pdf-only forever.
+                try:
+                    g.query(_anchor + "SET r.reader_pdf_only=$n",
+                            {"email": email, "fid": file_id, "n": n_chunks})
+                except Exception:
+                    pass
             except Exception as e:
                 logger.warning("[materials] pdf reader render failed for %s: %s", name, e)
         return {"mode": "pdf", "name": name}

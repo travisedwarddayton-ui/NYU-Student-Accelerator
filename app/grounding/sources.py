@@ -1,15 +1,15 @@
 """Source registry — the data-driven catalog of grounding pools.
 
 A **Source** is a pool the Coach can ground an answer in. It is *data*, not
-control flow: adding a Reformed or Lutheran corpus is a new registry row, never an
-``if denomination == ...`` branch (NO OVERFITTING). Two kinds:
+control flow: adding a reference corpus is a new registry row, never an
+``if institution == ...`` branch (NO OVERFITTING). Two kinds:
 
   * ``coursework`` — the student's OWN entitled reading material (their per-student
     graph today; the institution shared corpus after the dedup migration). Always
-    private to the student.
-  * ``corpus`` — a shared, same-shape reference corpus in its own FalkorDB graph
-    (``patristic_data``, ``western_data``, future ``reformed_data`` …), searched
-    via app.patristics.schema.semantic_search(graph_name=...).
+    private to the student. This is the ONLY live source in the NYU deployment.
+  * ``corpus`` — a shared, same-shape reference corpus in its own FalkorDB graph,
+    searched via app.patristics.schema.semantic_search(graph_name=...). None are
+    registered here yet; see the note on _REGISTRY for how to add one.
 
 The institution config decides which sources are *available* + default-on (the
 ceiling); the student's saved selection decides which are *enabled*. Active =
@@ -41,6 +41,28 @@ class Source:
 # The catalog. Order = display order. Keys are a persistence contract.
 # Institutions expose a SUBSET of these (or add their own corpus rows via config);
 # the individual/D2C default is "everything available, coursework locked on".
+#
+# NYU CATALOG (2026-08-10). This fork inherited the Apostles theology catalog —
+# three confessional lenses (Orthodox / Catholic / Protestant) and five context
+# shelves (Second Temple & Jewish records, Classical philosophy, Islamic sources,
+# Modern scholarship, Gnostic texts) whose copy spoke of "the Fathers". All eight
+# were wrong here on two counts:
+#   * BRANDING — a secular university coach must not offer confessional lenses.
+#   * TRUTH — every one of them was backed by `patristic_data` / `western_data` /
+#     `reformed_data`, none of which exist in this deployment (patristic_data
+#     probes 0 nodes), so `source_is_ready()` returned False for all of them and
+#     they rendered as permanently unselectable checkboxes. They could never have
+#     grounded an answer; they only advertised sources the product does not have.
+# They are removed rather than relabelled: a relabelled dead shelf is still a dead
+# shelf. The student's own entitled coursework is the one live grounding pool, and
+# the panel now says exactly that.
+#
+# TO ADD AN NYU REFERENCE SHELF: ingest the corpus into its own FalkorDB graph
+# (same shape as the coursework corpus), then add ONE row below with
+# graph_name=<that graph>, role="context", default_on=False. `source_is_ready()`
+# content-probes the graph on every request (60s TTL), so the shelf appears the
+# moment the corpus lands and disappears if it is ever offloaded — no restart, no
+# code change, and never a checkbox for a corpus that isn't there.
 _REGISTRY: dict[str, Source] = {
     s.key: s for s in [
         Source(
@@ -51,109 +73,21 @@ _REGISTRY: dict[str, Source] = {
             default_on=True,
             locked=True,   # a student always grounds in their own materials
         ),
-        # Confessional lenses. Travis (2026-07-11): the DEFAULT is the
-        # student's own materials only — a lens is a deliberate choice (or
-        # the school's inferred tradition). Two or more lenses → the Coach
-        # produces a per-tradition comparison (coach_graph does this).
-        Source(
-            key="patristic_eastern",
-            label="Orthodox",
-            kind="corpus",
-            description="Eastern Church Fathers — Philokalia, St John Chrysostom, the Greek Fathers.",
-            graph_name="patristic_data",
-            tradition="eastern_orthodox",
-            default_on=False,
-        ),
-        Source(
-            key="western_scholastic",
-            label="Catholic",
-            kind="corpus",
-            description="Western Scholastics — Thomas Aquinas, Summa Theologica.",
-            graph_name="western_data",
-            tradition="roman_catholic",
-            default_on=False,
-        ),
-        Source(
-            key="protestant_reformed",
-            label="Protestant",
-            kind="corpus",
-            description="Reformers & Evangelical divines — corpus in preparation.",
-            graph_name="reformed_data",
-            tradition="reformed",
-            default_on=False,
-            ready=False,
-        ),
-        # ── Context shelves — logical sub-clusters of the shared graph
-        # (Father.category filter). They may INFORM an answer as clearly
-        # labeled background; they never carry authority and never count
-        # toward tradition comparison. Default OFF, always.
-        Source(
-            key="shelf_judaica",
-            label="Second Temple & Jewish records",
-            kind="corpus",
-            description="Philo, Josephus, and Jewish sources — historical context, never authority.",
-            graph_name="patristic_data",
-            category="judaica",
-            role="context",
-            default_on=False,
-        ),
-        Source(
-            key="shelf_philosophy",
-            label="Classical philosophy",
-            kind="corpus",
-            description="Plato, Aristotle, the Stoics — the world the Fathers answered.",
-            graph_name="patristic_data",
-            category="philosophy_classics",
-            role="context",
-            default_on=False,
-        ),
-        Source(
-            key="shelf_islamica",
-            label="Islamic sources",
-            kind="corpus",
-            description="Islamic texts the polemical Fathers engaged — context for comparative study.",
-            graph_name="patristic_data",
-            category="islamica",
-            role="context",
-            default_on=False,
-        ),
-        Source(
-            key="shelf_scholarship",
-            label="Modern scholarship",
-            kind="corpus",
-            description="Academic studies about the sources — commentary, never the voice of a tradition.",
-            graph_name="patristic_data",
-            category="modern_scholarship",
-            role="context",
-            default_on=False,
-        ),
-        Source(
-            key="shelf_gnostica",
-            label="Gnostic texts",
-            kind="corpus",
-            description="The texts the Fathers refuted — read them as the Fathers' opponents.",
-            graph_name="patristic_data",
-            category="gnostica",
-            role="context",
-            default_on=False,
-        ),
     ]
 }
 
 
-# Tradition display metadata (drives the East/West visual split + section order).
+# Tradition display metadata — drives the per-tradition answer panels and the
+# section order when two or more *authority* corpora are selected at once.
 # Data, not branches: a new corpus tradition is a row here, never an `if`.
-# Order follows the Orthodox-first taxonomy ([[project-apostles-patristic-taxonomy]]).
-TRADITION_ORDER = [
-    "eastern_orthodox", "oriental_orthodox", "roman_catholic", "reformed", "lutheran",
-]
-TRADITION_LABELS = {
-    "eastern_orthodox": "Eastern · Orthodox",
-    "oriental_orthodox": "Oriental Orthodox",
-    "roman_catholic": "Western · Scholastic",
-    "reformed": "Reformed",
-    "lutheran": "Lutheran",
-}
+#
+# EMPTY IN THE NYU FORK: no corpus row declares a `tradition`, so the comparison
+# path is inert (one plain answer, grouped under "Your course materials" via
+# tradition_label(None)). The machinery is kept, not deleted — a future NYU corpus
+# that genuinely has competing schools of thought becomes a row here plus a
+# registry row above, with no change to coach_graph.
+TRADITION_ORDER: list[str] = []
+TRADITION_LABELS: dict[str, str] = {}
 
 
 def tradition_label(t: str | None) -> str:

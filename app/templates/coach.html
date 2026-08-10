@@ -193,7 +193,7 @@
         <div class="srcpanel" id="srcPanel" hidden>
           <div class="srchead">What the coach may draw on <span id="srcInst"></span></div>
           <div id="srcList" class="srclist">Loading…</div>
-          <div class="srcfoot">Uncheck a tradition to keep it out of your answers and citations.</div>
+          <div class="srcfoot">Unchecking a source keeps it out of your answers and citations.</div>
         </div>
       </div>
       <div class="stream" id="stream">
@@ -411,7 +411,7 @@ async function loadSources(){
       if(role!==lastRole){
         const h=document.createElement('div');
         h.style.cssText='margin:'+(lastRole?'12px':'2px')+' 0 4px;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#9A9A9A';
-        h.textContent = role==='context' ? 'Context shelves — background, never authority' : 'Your materials & traditions';
+        h.textContent = role==='context' ? 'Reference shelves, background only, never authority' : 'Your materials';
         srcList.appendChild(h);
         lastRole=role;
       }
@@ -426,8 +426,8 @@ async function loadSources(){
     hint.className='srchint';
     hint.style.cssText='margin-top:8px;font-size:11.5px;color:#8A8A8A;line-height:1.5';
     hint.textContent = c.comparison_mode
-      ? 'Comparison mode: with two or more traditions selected, answers present each tradition\u2019s position separately, then where they converge and diverge.'
-      : 'Default is your own course materials. Select a tradition to add its voices \u2014 select two or more and answers become a comparison across them.';
+      ? 'Comparison mode: with two or more reference corpora selected, answers present each position separately, then where they converge and diverge.'
+      : 'The coach answers only from your own assigned course readings. Nothing outside them is used, and every claim is cited back to the reading it came from.';
     srcList.appendChild(hint);
     srcList.querySelectorAll('input:not([disabled])').forEach(i=>i.addEventListener('change', saveSources));
   }catch(e){ srcList.textContent='Could not load sources.'; }
