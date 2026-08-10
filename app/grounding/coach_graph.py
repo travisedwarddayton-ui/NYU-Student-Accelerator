@@ -632,8 +632,15 @@ def finalize(state: CoachState) -> dict:
         "grounded": True, "abstained": False,
         "intent": state.get("intent", "content"),
         "sources_used": [s["key"] for s in state.get("sources", [])],
+        # Label what ACTUALLY contributed. This was hardcoded to
+        # "coursework+corpus" on any student_context, so an answer grounded
+        # purely in the student's own readings still displayed a reference
+        # corpus in the trust chip. In this fork no corpus is registered at all,
+        # so it claimed a source that does not exist.
         "grounding": ("assignment-record" if state.get("intent") == "planning"
                       else "coursework+corpus" if state.get("student_context")
+                      and state.get("corpus_context")
+                      else "coursework" if state.get("student_context")
                       else "corpus-only"),
         "faithfulness": {"verdict": state["verdict"]["verdict"],
                          "unsupported": state["verdict"].get("unsupported", []),
