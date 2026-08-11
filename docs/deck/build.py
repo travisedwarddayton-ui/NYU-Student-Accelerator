@@ -20,7 +20,7 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 DIST = HERE / "dist"
-NAME = "NYU-Student-Accelerator-Overview"
+NAME = "RealTimeData-Grounded-Learning"
 
 MIME = {".woff2": "font/woff2", ".jpg": "image/jpeg", ".png": "image/png"}
 
