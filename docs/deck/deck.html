@@ -1,0 +1,378 @@
+<title>NYU Student Accelerator</title>
+<style>
+@font-face{font-family:"Archivo";src:url("fonts/archivo.woff2") format("woff2-variations");font-weight:100 900;font-style:normal;font-display:block}
+@font-face{font-family:"Cormorant";src:url("fonts/cormorant.woff2") format("woff2-variations");font-weight:300 700;font-style:normal;font-display:block}
+
+:root{
+  --paper:#FDFCFE;
+  --ground:#E9E2EF;
+  --ink:#1A1220;
+  --ink-2:#574B60;
+  --ink-3:#8E8298;
+  --rule:#E4DAEC;
+  --rule-strong:#CBB9D9;
+  --violet:#57068C;
+  --violet-deep:#330662;
+  --ultra:#8900E1;
+  --wash:rgba(87,6,140,.045);
+  --shadow:0 1.2cqw 3.4cqw rgba(51,6,98,.13),0 .1cqw .3cqw rgba(51,6,98,.09);
+  --screen-shadow:0 1.6cqw 3.6cqw rgba(51,6,98,.18);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#1B1024;
+    --ground:#0D0813;
+    --ink:#F0E9F5;
+    --ink-2:#B7A9C1;
+    --ink-3:#877A93;
+    --rule:#33223F;
+    --rule-strong:#4A3359;
+    --violet:#C79BEC;
+    --violet-deep:#E4D3F3;
+    --ultra:#C77BF5;
+    --wash:rgba(199,155,236,.07);
+    --shadow:0 1.2cqw 3.4cqw rgba(0,0,0,.55);
+    --screen-shadow:0 1.6cqw 3.6cqw rgba(0,0,0,.6);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#1B1024;
+  --ground:#0D0813;
+  --ink:#F0E9F5;
+  --ink-2:#B7A9C1;
+  --ink-3:#877A93;
+  --rule:#33223F;
+  --rule-strong:#4A3359;
+  --violet:#C79BEC;
+  --violet-deep:#E4D3F3;
+  --ultra:#C77BF5;
+  --wash:rgba(199,155,236,.07);
+  --shadow:0 1.2cqw 3.4cqw rgba(0,0,0,.55);
+  --screen-shadow:0 1.6cqw 3.6cqw rgba(0,0,0,.6);
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--ground);
+  color:var(--ink);
+  font-family:"Archivo",system-ui,sans-serif;
+  font-variation-settings:"wdth" 100;
+  -webkit-font-smoothing:antialiased;
+}
+.deck{max-width:1240px;margin:0 auto;padding:28px 20px 56px;display:flex;flex-direction:column;gap:26px}
+.slide{
+  position:relative;
+  width:100%;
+  aspect-ratio:16/9;
+  container-type:size;
+  background:var(--paper);
+  color:var(--ink);
+  overflow:hidden;
+  border:1px solid var(--rule);
+  box-shadow:var(--shadow);
+}
+.pad{position:absolute;inset:0;padding:5.6cqw 6.4cqw 5.6cqw;display:flex;flex-direction:column}
+
+/* ---------- shared type ---------- */
+.eyebrow{
+  font-size:1.02cqw;font-weight:700;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--violet);display:flex;align-items:center;gap:1.2cqw;flex:none;
+}
+.eyebrow::after{content:"";flex:1;height:1px;background:var(--rule-strong)}
+h1,h2,h3.serif{
+  font-family:"Cormorant",Georgia,serif;font-weight:400;margin:0;
+  text-wrap:balance;letter-spacing:-.005em;color:var(--ink);
+  font-feature-settings:"lnum" 1;
+}
+h2{font-size:3.4cqw;line-height:1.08;max-width:22ch;margin-top:2.4cqw}
+p{margin:0;font-size:1.36cqw;line-height:1.62;color:var(--ink-2);max-width:62ch}
+strong{font-weight:650;color:var(--ink)}
+.note{
+  flex:none;border-top:1px solid var(--rule);padding-top:1.5cqw;
+  font-size:1.2cqw;line-height:1.55;color:var(--ink-2);max-width:80ch;
+}
+.note b{font-weight:650;color:var(--violet-deep)}
+.folio{
+  position:absolute;left:6.4cqw;right:6.4cqw;bottom:2.3cqw;display:flex;
+  justify-content:space-between;font-size:.9cqw;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--ink-3);font-variant-numeric:tabular-nums;
+}
+
+/* ---------- cover ---------- */
+.cover-grid{
+  display:grid;grid-template-columns:1.12fr 1fr;gap:5.4cqw;align-items:end;
+  margin-top:auto;margin-bottom:auto;
+}
+.cover h1{font-size:6.4cqw;font-weight:300;line-height:1;letter-spacing:-.015em}
+.cover .sub{
+  font-size:1.72cqw;line-height:1.5;color:var(--ink);max-width:30ch;
+  font-weight:300;margin-top:2cqw;
+}
+.quote{border-left:2px solid var(--violet);padding-left:2cqw;display:flex;flex-direction:column;gap:1.1cqw}
+.quote q{font-family:"Cormorant",Georgia,serif;font-size:2cqw;line-height:1.36;color:var(--ink);quotes:"\201C" "\201D"}
+.quote .attrib{font-size:1cqw;line-height:1.55;color:var(--ink-3)}
+
+/* ---------- problem ---------- */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:4.6cqw;margin-top:auto;margin-bottom:auto}
+.cols h3{
+  font-family:"Cormorant",Georgia,serif;font-weight:600;font-size:1.9cqw;
+  line-height:1.2;margin:0 0 1cqw;color:var(--violet-deep);
+}
+.cols p{font-size:1.28cqw;max-width:44ch}
+
+/* ---------- feature slides ---------- */
+.split{display:grid;grid-template-columns:34fr 66fr;gap:4cqw;align-items:center;flex:1;margin:2.6cqw 0 3cqw}
+.split .txt{display:flex;flex-direction:column;gap:1.4cqw}
+.split h2{font-size:2.8cqw;max-width:16ch;margin-top:0}
+.split p{font-size:1.24cqw;max-width:40ch}
+.screen{
+  margin-right:-6.4cqw;border:1px solid var(--rule-strong);border-radius:2px;
+  overflow:hidden;box-shadow:var(--screen-shadow);background:#fff;line-height:0;
+}
+.screen img{display:block;width:100%;height:auto;max-height:48cqh;object-fit:cover;object-position:top center}
+
+/* ---------- differentiators ---------- */
+.diffs{display:grid;grid-template-columns:1fr 1fr;gap:4.4cqw 5cqw;margin-top:auto;margin-bottom:auto}
+.diff{display:grid;grid-template-columns:auto 1fr;gap:1.5cqw;align-items:start}
+.mark{
+  font-family:"Cormorant",Georgia,serif;font-size:2.5cqw;line-height:1;color:var(--violet);
+  font-feature-settings:"lnum" 1;font-variant-numeric:tabular-nums;padding-top:.05cqw;
+}
+.diff h3{font-size:1.34cqw;font-weight:650;margin:0 0 .55cqw;color:var(--ink);letter-spacing:-.005em}
+.diff p{font-size:1.17cqw;line-height:1.55;max-width:42ch}
+
+/* ---------- status ---------- */
+.stats{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:2.4cqw;
+  border-top:1px solid var(--rule-strong);border-bottom:1px solid var(--rule-strong);
+  padding:1.7cqw 0;margin:2.4cqw 0;flex:none;
+}
+.stat .n{
+  font-family:"Cormorant",Georgia,serif;font-size:3.2cqw;line-height:1;color:var(--violet);
+  font-feature-settings:"lnum" 1;font-variant-numeric:tabular-nums;display:block;
+}
+.stat .l{
+  display:block;margin-top:.7cqw;font-size:.94cqw;line-height:1.4;
+  letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);
+}
+.closing{display:grid;grid-template-columns:1.4fr 1fr;gap:4.4cqw;align-items:start}
+.closing p{font-size:1.26cqw;max-width:50ch}
+.card{background:var(--wash);border:1px solid var(--rule);padding:1.7cqw 1.9cqw;display:flex;flex-direction:column;gap:.7cqw}
+.card .k{font-size:.92cqw;letter-spacing:.16em;text-transform:uppercase;color:var(--violet);font-weight:700}
+.card .k + *{margin-top:-.15cqw}
+.card a,.card span:not(.k){font-size:1.2cqw;line-height:1.45;color:var(--ink)}
+.card a{color:var(--ultra);text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:.05em;width:fit-content}
+.card a:focus-visible{outline:2px solid var(--ultra);outline-offset:3px}
+.disclaimer{flex:none;font-size:.92cqw;line-height:1.5;color:var(--ink-3);max-width:78ch;margin-top:auto}
+
+@media print{
+  :root,:root[data-theme="dark"]{
+    --paper:#FDFCFE;--ground:#FFFFFF;--ink:#1A1220;--ink-2:#574B60;--ink-3:#8E8298;
+    --rule:#E4DAEC;--rule-strong:#CBB9D9;--violet:#57068C;--violet-deep:#330662;
+    --ultra:#8900E1;--wash:rgba(87,6,140,.045);--shadow:none;
+    --screen-shadow:0 1.6cqw 3.6cqw rgba(51,6,98,.18);
+  }
+  @page{size:1280px 720px;margin:0}
+  body{background:#fff}
+  .deck{max-width:none;margin:0;padding:0;gap:0}
+  .slide{border:0;box-shadow:none;break-after:page;page-break-after:always}
+  .slide:last-child{break-after:auto;page-break-after:auto}
+}
+</style>
+
+<div class="deck">
+
+  <!-- 1 ................................................................ -->
+  <section class="slide cover">
+    <div class="pad">
+      <div class="eyebrow">A study platform for the NYU core curriculum</div>
+      <div class="cover-grid">
+        <div>
+          <h1>NYU Student<br>Accelerator</h1>
+          <p class="sub">An AI coach that can only answer from the readings a student was actually assigned.</p>
+        </div>
+        <div class="quote">
+          <q>By God, I shall postpone her execution until I hear the tales of the dervishes and the girls, then have her put to death like the rest.</q>
+          <span class="attrib">Quoted back to a student by the coach, from Husain Haddawy's translation of The Arabian Nights, in answer to a question about the frame tale. Every claim it makes arrives attached to the reading it came from.</span>
+        </div>
+      </div>
+    </div>
+    <div class="folio"><span>Travis Dayton &middot; RealTimeData.ai</span><span>August 2026</span></div>
+  </section>
+
+  <!-- 2 ................................................................ -->
+  <section class="slide">
+    <div class="pad">
+      <div class="eyebrow">Why it exists</div>
+      <h2 style="max-width:24ch">The material is not the problem. Holding it together is.</h2>
+      <div class="cols">
+        <div>
+          <h3>Four seminars at once</h3>
+          <p>A student in the core carries several reading heavy courses at the same time. The syllabus lives in one place, the scanned translation in another, the essay prompt in a third. Nothing is missing and nothing is connected, so the semester becomes an exercise in holding four courses in your head.</p>
+        </div>
+        <div>
+          <h3>An answer nobody can check</h3>
+          <p>General AI tools answer confidently out of everything they have ever absorbed. A student cannot tell which sentence came from the assigned translation and which came from nowhere, and neither can the person marking the essay. Confidence without a source is the wrong habit to teach a first year.</p>
+        </div>
+      </div>
+      <div class="note"><b>Accelerator answers the first problem without creating the second.</b> It gathers the whole course into one place, and it will only speak from what is in there.</div>
+    </div>
+    <div class="folio"><span>NYU Student Accelerator</span><span>02 / 09</span></div>
+  </section>
+
+  <!-- 3 ................................................................ -->
+  <section class="slide">
+    <div class="pad">
+      <div class="eyebrow">What it is</div>
+      <div class="split">
+        <div class="txt">
+          <h2>The whole course, on one shelf.</h2>
+          <p>Accelerator loads a course the way a student meets it: the syllabus, the weeks, the readings, the assignments. Every page of every assigned text is indexed by what it says.</p>
+          <p>The reader, the coach and the paper builder all draw on that one shelf and never on anything else.</p>
+        </div>
+        <div class="screen"><img src="img/courses.jpg" alt="The Accelerator course list showing seven NYU core curriculum courses"></div>
+      </div>
+      <div class="note"><b>Seeded with the real thing.</b> The live demo carries seven NYU core courses and their published readings, from A Thousand and One Nights to Migration, Indigeneity, and Texts and Ideas.</div>
+    </div>
+    <div class="folio"><span>NYU Student Accelerator</span><span>03 / 09</span></div>
+  </section>
+
+  <!-- 4 ................................................................ -->
+  <section class="slide">
+    <div class="pad">
+      <div class="eyebrow">Use case &middot; The coach</div>
+      <div class="split">
+        <div class="txt">
+          <h2>Ask a question, get an answer you can check.</h2>
+          <p>The student asked what the frame tale accomplishes. The answer quotes the assigned translation word for word, names the two files it was built from, and marks itself grounded in coursework.</p>
+          <p>A concept map of the same answer is drawn underneath it, so the shape of the argument is visible as well as the prose.</p>
+        </div>
+        <div class="screen"><img src="img/coach_answer.jpg" alt="The coach answering a question about the frame tale with a verbatim quotation, named sources and a grounded badge"></div>
+      </div>
+      <div class="note"><b>When it cannot ground an answer, it withholds it.</b> A question the assigned readings do not support returns a plain statement that they do not support it. The gap is never filled with something plausible.</div>
+    </div>
+    <div class="folio"><span>NYU Student Accelerator</span><span>04 / 09</span></div>
+  </section>
+
+  <!-- 5 ................................................................ -->
+  <section class="slide">
+    <div class="pad">
+      <div class="eyebrow">Use case &middot; The reader</div>
+      <div class="split">
+        <div class="txt">
+          <h2>Open the reading. Interrogate the reading.</h2>
+          <p>Every assigned file opens in a clean reading view beside the original scan, sized for a phone on the subway as readily as a laptop.</p>
+          <p>The key points are drawn from that text, and a question asked here is answered from that one document and nothing else.</p>
+        </div>
+        <div class="screen"><img src="img/material.jpg" alt="The document reader with key points on the left and the Haddawy translation on the right"></div>
+      </div>
+      <div class="note"><b>This is the point of the drill in.</b> A student who is lost on page 40 asks about page 40, instead of asking the internet about the book.</div>
+    </div>
+    <div class="folio"><span>NYU Student Accelerator</span><span>05 / 09</span></div>
+  </section>
+
+  <!-- 6 ................................................................ -->
+  <section class="slide">
+    <div class="pad">
+      <div class="eyebrow">Use case &middot; The week</div>
+      <div class="split">
+        <div class="txt">
+          <h2>The week, in the instructor's own frame.</h2>
+          <p>Each week carries the instructor's framing, the reading attached to it, and the questions to carry into seminar.</p>
+          <p>The key points below are built from the assigned text itself. A student who has not yet read knows what to watch for, and a student who has can check what they took from it.</p>
+        </div>
+        <div class="screen"><img src="img/week.jpg" alt="A week page carrying the professor's framing prose, the attached reading and generated key points"></div>
+      </div>
+      <div class="note"><b>The instructor sets the frame, not the model.</b> Framing prose and seminar questions come from the person teaching the course. The system attaches the reading and does the indexing.</div>
+    </div>
+    <div class="folio"><span>NYU Student Accelerator</span><span>06 / 09</span></div>
+  </section>
+
+  <!-- 7 ................................................................ -->
+  <section class="slide">
+    <div class="pad">
+      <div class="eyebrow">Use case &middot; The paper builder</div>
+      <div class="split">
+        <div class="txt">
+          <h2>A writing coach with no ability to write for the student.</h2>
+          <p>It reads the assignment and states what is actually being asked as numbered requirements. It proposes a framework of sections and, for each one, asks questions and points at the readings.</p>
+          <p>The canvas stays empty until the student fills it. Finished work exports to Word or PDF.</p>
+        </div>
+        <div class="screen"><img src="img/paper.jpg" alt="The paper builder showing derived requirements and a Socratic brief beside an empty writing canvas"></div>
+      </div>
+      <div class="note"><b>No path through this feature produces prose for the student.</b> That is a property of how it is built, not a setting somebody can turn off.</div>
+    </div>
+    <div class="folio"><span>NYU Student Accelerator</span><span>07 / 09</span></div>
+  </section>
+
+  <!-- 8 ................................................................ -->
+  <section class="slide">
+    <div class="pad">
+      <div class="eyebrow">What is different</div>
+      <h2>Four things a general AI tool is not able to offer.</h2>
+      <div class="diffs">
+        <div class="diff">
+          <div class="mark">1</div>
+          <div>
+            <h3>It is bounded by the syllabus</h3>
+            <p>The coach draws on the student's own course materials and nothing else. Ask about something that is not on the shelf and it says so.</p>
+          </div>
+        </div>
+        <div class="diff">
+          <div class="mark">2</div>
+          <div>
+            <h3>It would rather withhold than invent</h3>
+            <p>Every answer is checked against the passages it was built from before the student sees it. One that cannot be supported is not shown at all.</p>
+          </div>
+        </div>
+        <div class="diff">
+          <div class="mark">3</div>
+          <div>
+            <h3>Integrity is structural</h3>
+            <p>Because the writing surface cannot produce student prose, there is nothing to police afterwards and nothing to detect. The essay is the student's by construction.</p>
+          </div>
+        </div>
+        <div class="diff">
+          <div class="mark">4</div>
+          <div>
+            <h3>It runs on hardware we control</h3>
+            <p>Answers are generated on our own machines rather than on a consumer AI service, and each student's coursework, questions and drafts are held separately from every other student's.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="folio"><span>NYU Student Accelerator</span><span>08 / 09</span></div>
+  </section>
+
+  <!-- 9 ................................................................ -->
+  <section class="slide">
+    <div class="pad">
+      <div class="eyebrow">Where it stands</div>
+      <h2 style="max-width:26ch;font-size:3.1cqw">Live, and loaded with real core curriculum material.</h2>
+      <div class="stats">
+        <div class="stat"><span class="n">7</span><span class="l">Core courses</span></div>
+        <div class="stat"><span class="n">47</span><span class="l">Assigned readings</span></div>
+        <div class="stat"><span class="n">23,517</span><span class="l">Passages indexed</span></div>
+        <div class="stat"><span class="n">1</span><span class="l">Week and essay built in full</span></div>
+      </div>
+      <div class="closing">
+        <div style="display:flex;flex-direction:column;gap:1.3cqw">
+          <p>It is a working prototype rather than a product in service. Seven courses are loaded and searchable, and one week and one essay assignment are built out end to end, which is what the demo walks through.</p>
+          <p><strong>A pilot is one course for one semester.</strong> Load the syllabus and the readings, let students use the reader, the coach and the paper builder, and report back on what they asked, where the readings left them stuck, and whether the work landed on time.</p>
+        </div>
+        <div class="card">
+          <span class="k">See it</span>
+          <a href="https://nyu.realtimedata.ai">nyu.realtimedata.ai</a>
+          <span class="k" style="margin-top:.5cqw">Talk it through</span>
+          <span>Travis Dayton</span>
+          <a href="mailto:travis.dayton@realtimedata.ai">travis.dayton@realtimedata.ai</a>
+          <span>+34 695 651 093</span>
+        </div>
+      </div>
+      <p class="disclaimer">Independent prototype built by RealTimeData.ai. Not affiliated with, sponsored by, or endorsed by New York University. Course listings shown are drawn from published NYU course descriptions.</p>
+    </div>
+    <div class="folio"><span>NYU Student Accelerator</span><span>09 / 09</span></div>
+  </section>
+
+</div>
